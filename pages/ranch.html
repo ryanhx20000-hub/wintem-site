@@ -1,0 +1,4968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f7eeda">
+<title>绵绵牧场 · 手绘小羊牧场</title>
+<style>
+/* =========================================================
+   绵绵牧场 · 手绘小羊牧场
+   ========================================================= */
+:root{
+  --paper:#f7eeda;
+  --paper-2:#f2e6cd;
+  --cream:#fdf8ec;
+  --ink:#4a3a2c;
+  --ink-soft:#7a6552;
+  --green:#7d9b56;
+  --green-deep:#3f6141;
+  --green-line:#8ea86a;
+  --pink:#e2ada6;
+  --purple:#b6a4d4;
+  --shadow:rgba(84,62,40,.22);
+  --font-hand:"Kaiti SC","STKaiti",KaiTi,"楷体","Songti SC","Noto Serif SC",serif;
+  --font-ui:"Songti SC","STSong",Georgia,"Noto Serif SC",serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;margin:0;padding:0;overflow:hidden;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-ui);
+  position:fixed;inset:0;
+  touch-action:none;
+  user-select:none;
+}
+canvas{display:block;}
+
+/* ---------- 纸面背景 ---------- */
+#paperBg{
+  position:fixed;inset:0;z-index:0;
+  background-color:var(--paper);
+  background-size:cover;
+  background-position:center;
+  transition:filter 1.6s ease;
+  will-change:filter;
+}
+#paperBg::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(120% 90% at 50% 45%,rgba(255,255,255,0) 40%,rgba(120,92,58,.20) 100%);
+}
+/* ---------- 3D 画布 ---------- */
+#scene{position:fixed;inset:0;z-index:1;width:100%;height:100%;display:block;}
+/* ---------- 笔迹画布（画圈） ---------- */
+#inkCanvas{position:fixed;inset:0;z-index:6;pointer-events:none;}
+/* ---------- 纸纹 / 颗粒叠加 ---------- */
+#grain{
+  position:fixed;inset:0;z-index:7;pointer-events:none;
+  background-image:var(--grain);background-size:320px 320px;
+  mix-blend-mode:multiply;opacity:.42;
+}
+#tint{
+  position:fixed;inset:0;z-index:8;pointer-events:none;
+  background:#2b3550;opacity:0;mix-blend-mode:multiply;
+}
+/* ---------- 手绘边框 ---------- */
+#frame{position:fixed;inset:0;z-index:9;pointer-events:none;}
+#frame svg{width:100%;height:100%;display:block;}
+
+/* ---------- 顶部 HUD ---------- */
+#hud{position:fixed;inset:0;z-index:12;pointer-events:none;}
+.hud-tl{position:absolute;left:clamp(14px,3.2vw,42px);top:clamp(12px,2.6vh,30px);pointer-events:none;}
+.brand{
+  display:flex;align-items:flex-start;gap:8px;
+  transform:rotate(-1.6deg);
+}
+.brand h1{
+  margin:0;font-family:var(--font-hand);
+  font-size:clamp(26px,3.6vw,44px);
+  letter-spacing:.14em;line-height:1;
+  color:#5bc9b6;
+  text-shadow:
+    0.5px 0.6px 0 #d8f3ea,
+    -0.6px 0.4px 0 #f7d9a8,
+    1.5px 1.6px 0 rgba(74,58,44,.10);
+  -webkit-text-stroke:.4px rgba(56,74,60,.16);
+}
+.brand .sub{
+  margin-top:7px;font-size:clamp(10px,1.15vw,13px);letter-spacing:.32em;
+  color:var(--ink-soft);opacity:.9;font-family:var(--font-ui);
+  transform:rotate(.4deg);
+}
+.brand .dot{
+  width:9px;height:9px;margin-top:4px;border-radius:50%;
+  background:var(--pink);box-shadow:0 0 0 2px rgba(226,173,166,.35);
+  animation:pulse 3.4s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.22);opacity:1}}
+
+/* ---------- 顶部右侧按钮 ---------- */
+.hud-tr{position:absolute;right:clamp(12px,2.6vw,36px);top:clamp(12px,2.6vh,28px);display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:70vw;}
+
+/* ---------- 通用手绘按钮 ---------- */
+.btn{
+  pointer-events:auto;cursor:pointer;
+  font-family:var(--font-ui);font-size:clamp(12px,1.25vw,14px);
+  color:var(--ink);background:rgba(253,248,236,.94);
+  border:1.5px solid rgba(74,58,44,.42);
+  border-radius:11px 15px 10px 16px/14px 10px 16px 11px;
+  padding:8px 14px;line-height:1.1;
+  box-shadow:0 2px 0 rgba(74,58,44,.13),0 6px 14px -8px rgba(74,58,44,.5);
+  transition:transform .18s cubic-bezier(.3,1.4,.5,1),background .2s,box-shadow .2s,color .2s;
+  position:relative;white-space:nowrap;
+  -webkit-font-smoothing:antialiased;
+}
+.btn::after{
+  content:"";position:absolute;inset:2px;border-radius:inherit;
+  border:1px dashed rgba(74,58,44,.14);pointer-events:none;
+}
+.btn:hover{transform:translateY(-2px) rotate(-.6deg);background:#fffdf7;box-shadow:0 4px 0 rgba(74,58,44,.12),0 12px 18px -10px rgba(74,58,44,.52);}
+.btn:active{transform:translateY(1px) scale(.985);box-shadow:0 1px 0 rgba(74,58,44,.16);}
+.btn.on{background:#f4f0d8;border-color:rgba(125,155,86,.85);color:#3f6141;}
+.btn.ghost{background:rgba(253,248,236,.62);}
+.btn.small{padding:6px 10px;font-size:clamp(11px,1.1vw,12.5px);}
+.btn.icon{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:16px;}
+.btn:disabled{opacity:.45;cursor:default;transform:none;}
+
+/* ---------- 时段切换 ---------- */
+.hud-bl{position:absolute;left:clamp(14px,3.2vw,42px);bottom:clamp(14px,3vh,34px);pointer-events:auto;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-start;}
+.timebar{
+  display:flex;gap:5px;padding:5px;border-radius:14px;
+  background:rgba(253,248,236,.72);
+  border:1.4px solid rgba(74,58,44,.28);
+  box-shadow:0 5px 16px -10px rgba(74,58,44,.5);
+  backdrop-filter:blur(3px);
+}
+.timebar .btn{border:none;box-shadow:none;background:transparent;padding:6px 11px;font-size:clamp(11px,1.15vw,13px);}
+.timebar .btn::after{display:none;}
+.timebar .btn.on{background:rgba(255,251,236,.92);box-shadow:0 1px 0 rgba(74,58,44,.12);}
+.stat{
+  font-size:11px;letter-spacing:.18em;color:var(--ink-soft);
+  padding-left:6px;opacity:.8;
+}
+
+/* ---------- 右下 ---------- */
+.hud-br{position:absolute;right:clamp(12px,2.6vw,36px);bottom:clamp(14px,3vh,34px);display:flex;gap:8px;pointer-events:auto;align-items:center;}
+.circleBtn{
+  display:flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;
+  background:rgba(255,251,238,.95);
+}
+.circleBtn .ring{
+  width:20px;height:20px;border-radius:50%;
+  border:1.7px dashed rgba(125,155,86,.95);
+  animation:spin 9s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- 提示条 / 浮层 ---------- */
+#hint{
+  position:fixed;left:50%;bottom:clamp(78px,12vh,120px);transform:translateX(-50%) translateY(8px);
+  z-index:13;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;
+  background:rgba(253,248,236,.9);border:1.3px solid rgba(74,58,44,.3);
+  border-radius:10px 14px 12px 13px;padding:7px 15px;font-size:12.5px;letter-spacing:.06em;
+  color:var(--ink);box-shadow:0 8px 20px -12px rgba(74,58,44,.7);white-space:nowrap;
+}
+#hint.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast{
+  position:fixed;left:50%;top:clamp(76px,11vh,110px);transform:translateX(-50%) translateY(-10px) scale(.96);
+  z-index:30;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s cubic-bezier(.3,1.5,.5,1);
+  background:rgba(60,48,36,.92);color:#fdf6e5;
+  border-radius:12px 15px 11px 14px;padding:9px 18px;font-size:13px;letter-spacing:.05em;
+  box-shadow:0 10px 24px -12px rgba(0,0,0,.6);white-space:pre-line;text-align:center;line-height:1.5;
+  max-width:78vw;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1);}
+
+/* ---------- 悬停提示 ---------- */
+#tip{
+  position:fixed;z-index:14;pointer-events:none;opacity:0;transform:translate(-50%,-140%);
+  transition:opacity .18s;
+  background:rgba(253,248,236,.95);border:1.3px solid rgba(74,58,44,.34);
+  border-radius:9px 12px 8px 11px;padding:4px 10px;font-size:12px;letter-spacing:.05em;
+  color:#4a3a2c;box-shadow:0 5px 14px -9px rgba(74,58,44,.8);white-space:nowrap;
+}
+#tip.show{opacity:1;}
+#tip b{font-weight:600;color:#3f6141;}
+
+/* ---------- 小羊操作菜单 ---------- */
+#menu{
+  position:fixed;z-index:16;display:none;
+  transform-origin:0 0;
+  pointer-events:auto;
+}
+#menu .panel{
+  background:rgba(253,249,238,.96);
+  border:1.6px solid rgba(74,58,44,.38);
+  border-radius:13px 16px 12px 15px;
+  box-shadow:0 12px 30px -16px rgba(74,58,44,.8),0 2px 0 rgba(74,58,44,.1);
+  padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;
+  min-width:172px;backdrop-filter:blur(4px);
+  animation:menuIn .24s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes menuIn{from{opacity:0;transform:translateY(6px) scale(.9)}to{opacity:1;transform:none}}
+#menu .panel .btn{width:100%;border-width:0;box-shadow:none;background:transparent;padding:7px 10px;text-align:left;font-size:12.5px;}
+#menu .panel .btn:hover{background:rgba(125,155,86,.16);transform:none;}
+#menu .panel .btn.danger:hover{background:rgba(196,110,95,.16);color:#8f4136;}
+#menu .head{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:3px 6px 6px;border-bottom:1px dashed rgba(74,58,44,.22);margin-bottom:2px;
+}
+#menu .head .nm{font-family:var(--font-hand);font-size:14px;letter-spacing:.08em;color:#3f6141;}
+#menu .head .id{font-size:10.5px;color:var(--ink-soft);letter-spacing:.1em;}
+#menu .panel .wide{grid-column:1/-1;}
+
+/* ---------- 角色卡 ---------- */
+#cardWrap{
+  position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 45%,rgba(52,40,28,.14),rgba(52,40,28,.42));
+  backdrop-filter:blur(2px);
+  perspective:1600px;
+}
+#cardWrap.show{display:flex;}
+.cardStage{
+  width:min(372px,88vw);height:min(496px,80vh);
+  perspective:1700px;transform-style:preserve-3d;position:relative;
+}
+.cardStage.launch{animation:cardFly .62s cubic-bezier(.16,1,.3,1) both;}
+@keyframes cardFly{
+  from{opacity:0;transform:translate(var(--fx,0px),var(--fy,60px)) rotate(-14deg) scale(.35)}
+  60%{opacity:1}
+  to{opacity:1;transform:none}
+}
+.flipper{
+  width:100%;height:100%;position:relative;transform-style:preserve-3d;
+  transition:transform .82s cubic-bezier(.4,.05,.2,1);
+  cursor:pointer;
+}
+.flipper.flipped{transform:rotateY(180deg);}
+.cardFace{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:16px 20px 14px 19px;
+  background:
+    radial-gradient(120% 80% at 30% 12%,#fffdf3,#f7efdb 55%,#f1e5c8 100%);
+  border:2.2px solid rgba(74,58,44,.5);
+  box-shadow:0 24px 50px -24px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.7);
+  overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.cardFace::before{
+  content:"";position:absolute;inset:8px;border-radius:11px 14px 10px 13px;
+  border:6px solid #8fa96b;pointer-events:none;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),inset 0 0 22px rgba(120,140,90,.22);
+  mask-image:var(--roughMask);
+  -webkit-mask-image:var(--roughMask);
+  mask-size:100% 100%;
+}
+.cardFace::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:var(--grain);background-size:260px 260px;mix-blend-mode:multiply;opacity:.35;
+}
+.cardBack{transform:rotateY(180deg);}
+.cardBody{position:relative;z-index:2;display:flex;flex-direction:column;height:100%;padding:18px 20px 24px;}
+.cTop{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+.cTop .cname{font-family:var(--font-hand);font-size:24px;letter-spacing:.1em;color:#3f6141;line-height:1;}
+.cTop .cno{font-size:11px;letter-spacing:.16em;color:var(--ink-soft);}
+.portraitBox{
+  position:relative;margin:6px auto 10px;width:min(88%,292px);aspect-ratio:1/1;
+  border-radius:50%;overflow:hidden;
+  background:radial-gradient(circle at 50% 58%,rgba(155,181,113,.34),rgba(155,181,113,.06) 62%,transparent 72%);
+  display:grid;place-items:center;
+}
+.portraitBox canvas{width:100%;height:100%;}
+.pMeta{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);letter-spacing:.08em;margin-top:2px;}
+.tagline{
+  margin-top:6px;text-align:center;font-family:var(--font-hand);
+  font-size:14.5px;letter-spacing:.12em;color:#6b5a45;
+}
+.heartRow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:auto;padding-top:6px;}
+.heartBtn{
+  width:46px;height:46px;border-radius:50%;border:1.6px solid rgba(74,58,44,.32);
+  background:rgba(255,252,240,.9);display:grid;place-items:center;cursor:pointer;
+  transition:transform .2s cubic-bezier(.3,1.5,.4,1),background .2s;
+  font-size:19px;color:#c96d63;
+}
+.heartBtn:hover{transform:scale(1.12) rotate(-6deg);background:#fff}
+.heartBtn.beat{animation:beat .7s ease both;}
+@keyframes beat{0%{transform:scale(1)}22%{transform:scale(1.32)}45%{transform:scale(1.02)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+.cardHint{font-size:10.5px;color:var(--ink-soft);letter-spacing:.14em;}
+
+/* 卡背 */
+.bRow{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(74,58,44,.2);font-size:12.5px;line-height:1.65;}
+.bRow .k{flex:0 0 62px;color:#6f8b52;letter-spacing:.1em;font-size:11.5px;padding-top:1px;}
+.bRow .v{flex:1;color:#4a3a2c;}
+.bStory{margin-top:8px;font-size:12.5px;line-height:1.85;color:#4a3a2c;flex:1;overflow:auto;max-height:132px;padding-right:2px;}
+.bStory::-webkit-scrollbar{width:4px}
+.bStory::-webkit-scrollbar-thumb{background:rgba(125,155,86,.5);border-radius:4px}
+.cardActions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+.cardActions .btn{flex:1;font-size:11.5px;padding:7px 8px;min-width:78px;}
+
+/* ---------- 衣橱 ---------- */
+#wardrobe{
+  position:fixed;z-index:22;right:clamp(10px,2vw,26px);top:50%;transform:translateY(-50%) translateX(24px);
+  width:min(356px,92vw);max-height:86vh;overflow:auto;
+  background:rgba(253,249,238,.985);
+  border:1.7px solid rgba(74,58,44,.44);
+  border-radius:16px 20px 15px 19px;
+  box-shadow:0 26px 60px -28px rgba(0,0,0,.55);
+  padding:14px 15px 15px;display:none;opacity:0;
+  transition:opacity .28s,transform .28s cubic-bezier(.2,1.2,.4,1);
+}
+#wardrobe.show{display:block;opacity:1;transform:translateY(-50%) translateX(0);}
+#wardrobe::-webkit-scrollbar{width:5px}
+#wardrobe::-webkit-scrollbar-thumb{background:rgba(125,155,86,.45);border-radius:6px}
+.wTop{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.wTop h3{margin:0;font-family:var(--font-hand);font-size:18px;letter-spacing:.14em;color:#3f6141;}
+.sectLabel{font-size:11px;letter-spacing:.16em;color:#6f8b52;margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center;}
+.wPreview{display:flex;gap:12px;align-items:center;margin-bottom:4px;}
+.wPreview .pv{width:104px;height:104px;border-radius:50%;background:rgba(155,181,113,.14);border:1px dashed rgba(125,155,86,.5);flex:0 0 auto;overflow:hidden;}
+.wPreview .pv canvas{width:100%;height:100%;}
+.wPreview .cols{flex:1;display:flex;flex-direction:column;gap:6px;}
+.inp{
+  width:100%;font-family:var(--font-ui);font-size:13px;color:var(--ink);
+  background:rgba(255,253,245,.9);border:1.3px solid rgba(74,58,44,.3);
+  border-radius:9px 12px 9px 11px;padding:7px 10px;outline:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+.inp:focus{border-color:rgba(125,155,86,.9);box-shadow:0 0 0 3px rgba(125,155,86,.16);}
+textarea.inp{resize:none;height:64px;line-height:1.6;font-family:var(--font-ui);}
+.swatches{display:flex;gap:7px;flex-wrap:wrap;}
+.sw{
+  width:32px;height:32px;border-radius:50%;cursor:pointer;position:relative;
+  border:1.6px solid rgba(74,58,44,.32);transition:transform .16s,box-shadow .16s;
+}
+.sw:hover{transform:translateY(-2px) scale(1.04);}
+.sw.on{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 0 5px rgba(125,155,86,.75);}
+.accGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.acc{
+  cursor:pointer;border:1.2px solid rgba(74,58,44,.26);border-radius:9px 11px 9px 12px;
+  background:rgba(255,253,244,.75);padding:6px 3px 5px;text-align:center;font-size:10.5px;
+  color:#5b4a38;transition:transform .16s,background .2s,border-color .2s;
+  display:flex;flex-direction:column;align-items:center;gap:3px;letter-spacing:.04em;
+}
+.acc:hover{transform:translateY(-2px);background:#fffdf6;}
+.acc.on{background:#f2f3de;border-color:rgba(125,155,86,.9);box-shadow:0 0 0 2px rgba(125,155,86,.2) inset;}
+.acc .ic{font-size:15px;line-height:1;}
+.persRow{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.persRow .btn{font-size:12px;padding:7px 6px;}
+.wFoot{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:-1px;background:linear-gradient(to top,rgba(253,249,238,1) 60%,rgba(253,249,238,0));padding-top:10px;}
+.wFoot .btn{flex:1;}
+
+/* ---------- 画圈提示 / 模式徽标 ---------- */
+#modeTag{
+  position:fixed;left:50%;top:clamp(66px,9.5vh,96px);transform:translate(-50%,-6px);
+  z-index:13;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
+  background:rgba(125,155,86,.95);color:#fffdf0;font-size:12px;letter-spacing:.12em;
+  padding:6px 16px;border-radius:20px;box-shadow:0 8px 18px -12px rgba(0,0,0,.6);
+  white-space:nowrap;
+}
+#modeTag.show{opacity:1;transform:translate(-50%,0);}
+#jumpUI{
+  position:fixed;left:50%;bottom:clamp(78px,12vh,112px);transform:translateX(-50%);
+  z-index:14;display:none;gap:8px;align-items:center;pointer-events:auto;
+  background:rgba(253,248,236,.94);border:1.3px solid rgba(74,58,44,.32);
+  border-radius:14px;padding:7px 8px;box-shadow:0 10px 26px -16px rgba(74,58,44,.8);
+}
+#jumpUI.show{display:flex;}
+#jumpUI span{font-size:11.5px;color:var(--ink-soft);padding:0 4px;letter-spacing:.08em;}
+
+/* ---------- 空牧场 ---------- */
+#empty{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;display:none;
+  text-align:center;background:rgba(253,249,238,.96);
+  border:1.6px solid rgba(74,58,44,.4);border-radius:18px 22px 16px 20px;
+  padding:26px 26px 22px;box-shadow:0 26px 50px -30px rgba(0,0,0,.5);max-width:86vw;
+}
+#empty.show{display:block;animation:menuIn .4s both;}
+#empty h2{margin:0 0 8px;font-family:var(--font-hand);font-size:21px;letter-spacing:.14em;color:#3f6141;}
+#empty p{margin:0 0 16px;font-size:12.5px;line-height:1.8;color:var(--ink-soft);}
+
+/* ---------- 加载 ---------- */
+#loader{
+  position:fixed;inset:0;z-index:40;background:var(--paper);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
+  transition:opacity .7s ease;
+}
+#loader.hide{opacity:0;pointer-events:none;}
+#loader .goat{font-size:34px;animation:bob 1.4s ease-in-out infinite;}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+#loader .txt{font-family:var(--font-hand);font-size:15px;letter-spacing:.28em;color:#7a6552;}
+#loader .bar{width:150px;height:3px;background:rgba(74,58,44,.16);border-radius:3px;overflow:hidden;}
+#loader .bar i{display:block;height:100%;width:40%;background:rgba(125,155,86,.8);animation:load 1.3s ease-in-out infinite;}
+@keyframes load{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:820px){
+  .hud-tr{gap:6px;max-width:64vw;}
+  .btn{padding:7px 10px;font-size:11.5px;}
+  .brand h1{font-size:27px;}
+  .brand .sub{font-size:9.5px;letter-spacing:.24em;}
+  #menu .panel{grid-template-columns:1fr 1fr;min-width:158px;}
+  .cardStage{width:min(330px,90vw);height:min(474px,78vh);}
+  #wardrobe{left:50%;right:auto;top:auto;bottom:0;transform:translate(-50%,100%) translateY(0);width:100%;max-width:100%;max-height:74vh;border-radius:20px 20px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom));}
+  #wardrobe.show{transform:translate(-50%,0);}
+  .hud-bl{bottom:calc(14px + env(safe-area-inset-bottom));}
+  .hud-br{bottom:calc(14px + env(safe-area-inset-bottom));}
+  .stat{display:none;}
+  .circleBtn{padding:8px 12px 8px 9px;font-size:11.5px;}
+  .circleBtn .ring{width:16px;height:16px;}
+}
+@media (max-width:520px){
+  .hud-tr{max-width:56vw;gap:5px;}
+  .hud-tr .btn{padding:6px 8px;font-size:11px;}
+  .timebar .btn{padding:5px 8px;font-size:11px;}
+  .brand h1{font-size:23px;letter-spacing:.1em;}
+  #hint{font-size:11.5px;bottom:calc(74px + env(safe-area-inset-bottom));padding:6px 12px;}
+  #jumpUI{bottom:calc(70px + env(safe-area-inset-bottom));}
+  .accGrid{grid-template-columns:repeat(4,1fr);}
+}
+@media (hover:none){
+  #tip{display:none;}
+}
+</style>
+<style id="wt-mobile-fit">
+@media (max-width:640px){
+  .hud-tl{left:10px;top:8px;max-width:calc(100vw - 190px)}
+  .hud-tl h1{font-size:24px}
+  .hud-tl .sub{font-size:7px;letter-spacing:.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .hud-tr{display:grid;grid-template-columns:auto auto;gap:4px;right:8px;top:8px;max-width:none}
+  .hud-tr .btn{font-size:10px;padding:5px 7px}
+  .hud-bl{bottom:calc(10px + env(safe-area-inset-bottom))}
+  .hud-br{right:8px;bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+</style>
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div id="paperBg"></div>
+<canvas id="scene"></canvas>
+<canvas id="inkCanvas"></canvas>
+<div id="grain"></div>
+<div id="tint"></div>
+
+<!-- 手绘外框 -->
+<div id="frame">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+    <g filter="url(#rough)" fill="none" stroke="#6f5a44" stroke-linecap="round">
+      <rect x="1.1" y="1.6" width="97.8" height="96.8" rx="2.6" stroke-width="0.26" opacity="0.72"/>
+      <rect x="1.9" y="2.4" width="96.2" height="95.2" rx="2.2" stroke-width="0.14" opacity="0.4" stroke-dasharray="1.9 1.1 0.8 1.4"/>
+    </g>
+  </svg>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-tl">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>绵绵牧场</h1>
+        <div class="sub">HAND-DRAWN SHEEP PASTURE</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-tr">
+    <div class="btn ghost" id="btnCloseup">近看小羊</div>
+    <div class="btn ghost" id="btnPanorama">牧场全景</div>
+    <div class="btn ghost icon" id="btnPause" title="暂停 / 继续">❙❙</div>
+    <div class="btn ghost icon" id="btnSound" title="声音">🔊</div>
+  </div>
+
+  <div class="hud-bl">
+    <div class="timebar" id="timebar">
+      <div class="btn on" data-time="day">☀ 日光</div>
+      <div class="btn" data-time="dusk">◐ 黄昏</div>
+      <div class="btn" data-time="night">✦ 星夜</div>
+    </div>
+    <div class="stat" id="statLine">羊群 9 · 已选无</div>
+  </div>
+
+  <div class="hud-br">
+    <div class="btn circleBtn" id="btnCircle"><span class="ring"></span>试着画圈</div>
+  </div>
+</div>
+
+<div id="hint"></div>
+<div id="modeTag"></div>
+<div id="toast"></div>
+<div id="tip"></div>
+<div id="jumpUI">
+  <span>落点已锁定</span>
+  <div class="btn small" id="btnJumpGo">向前跳 ⏎</div>
+  <div class="btn small ghost" id="btnJumpCancel">取消 Esc</div>
+</div>
+
+<!-- 小羊菜单 -->
+<div id="menu">
+  <div class="panel">
+    <div class="head"><span class="nm" id="menuName">棉花</span><span class="id" id="menuId">NO.01</span></div>
+    <div class="btn" data-act="idle">发呆</div>
+    <div class="btn" data-act="graze">吃草</div>
+    <div class="btn" data-act="walk">行走</div>
+    <div class="btn" data-act="jump">跳跃</div>
+    <div class="btn" data-act="card">认识它</div>
+    <div class="btn" data-act="wear">换装</div>
+    <div class="btn" data-act="copy">复制</div>
+    <div class="btn danger" data-act="delete">删除</div>
+  </div>
+</div>
+
+<!-- 角色卡 -->
+<div id="cardWrap">
+  <div class="cardStage" id="cardStage">
+    <div class="flipper" id="flipper">
+      <div class="cardFace cardFront">
+        <div class="cardBody">
+          <div class="cTop"><span class="cname" id="cName">棉花</span><span class="cno" id="cNo">NO.01</span></div>
+          <div class="portraitBox"><canvas id="portrait" width="640" height="640"></canvas></div>
+          <div class="pMeta"><span id="cPers">慢悠悠</span><span id="cDate">2026.11.20 初见</span></div>
+          <div class="tagline" id="cTag">云一样软，走路比风还慢</div>
+          <div class="heartRow">
+            <div class="heartBtn" id="btnHeart">♥</div>
+            <div style="text-align:left">
+              <div style="font-size:12px;letter-spacing:.1em">摸摸头</div>
+              <div class="cardHint">点一下，它会靠过来</div>
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:8px" class="cardHint">轻点卡片 · 看它的小档案</div>
+        </div>
+      </div>
+      <div class="cardFace cardBack">
+        <div class="cardBody">
+          <div class="cTop"><span class="cname" id="cName2">棉花</span><span class="cno" id="cNo2">NO.01</span></div>
+          <div style="margin-top:8px">
+            <div class="bRow"><span class="k">性格</span><span class="v" id="bPers">慢悠悠</span></div>
+            <div class="bRow"><span class="k">编号</span><span class="v" id="bNo">NO.01 · 第 1 位成员</span></div>
+            <div class="bRow"><span class="k">喜好</span><span class="v" id="bLike">晒背、啃带露水的草尖</span></div>
+            <div class="bRow"><span class="k">出没</span><span class="v" id="bPlace">牧场中央的草地</span></div>
+            <div class="bRow"><span class="k">初见</span><span class="v" id="bDate">2026 年 11 月 20 日</span></div>
+          </div>
+          <div class="bStory" id="bStory"></div>
+          <div class="cardActions">
+            <div class="btn small" id="btnExport">导出卡片</div>
+            <div class="btn small" id="btnWear2">换装</div>
+            <div class="btn small ghost" id="btnFold">翻回去</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 衣橱 -->
+<div id="wardrobe">
+  <div class="wTop">
+    <h3>小羊衣橱</h3>
+    <div class="btn small ghost" id="btnWClose">收起</div>
+  </div>
+  <div class="wPreview">
+    <div class="pv"><canvas id="pvCanvas" width="320" height="320"></canvas></div>
+    <div class="cols">
+      <input class="inp" id="wName" maxlength="8" placeholder="名字">
+      <div style="display:flex;gap:6px">
+        <div class="btn small" id="btnRandomName" style="flex:1">随机取名</div>
+        <div class="btn small ghost" id="btnRandomIntro" style="flex:1">换句介绍</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sectLabel"><span>性格</span><span id="persNote" style="letter-spacing:.06em;color:#8b765f"></span></div>
+  <div class="persRow" id="persRow">
+    <div class="btn" data-pers="慢悠悠">慢悠悠</div>
+    <div class="btn" data-pers="好奇心">好奇心</div>
+    <div class="btn" data-pers="小活泼">小活泼</div>
+    <div class="btn" data-pers="慢热派">慢热派</div>
+  </div>
+
+  <div class="sectLabel"><span>毛色</span></div>
+  <div class="swatches" id="swatches"></div>
+
+  <div class="sectLabel"><span>配饰</span><span style="letter-spacing:.06em;color:#8b765f">帽子跟着脑袋晃</span></div>
+  <div class="accGrid" id="accGrid"></div>
+
+  <div class="sectLabel"><span>小故事</span><span id="storyCount" style="letter-spacing:.06em;color:#8b765f">0 / 80</span></div>
+  <textarea class="inp" id="wStory" maxlength="80" placeholder="写一句它的小故事，80 字以内…"></textarea>
+
+  <div class="wFoot">
+    <div class="btn ghost" id="btnWCancel">取消</div>
+    <div class="btn" id="btnWSave">就这样穿</div>
+  </div>
+</div>
+
+<!-- 空牧场 -->
+<div id="empty">
+  <h2>牧场空了</h2>
+  <p>草还在风里晃，只是没有小羊了。<br>要不要再领一群回来？</p>
+  <div class="btn" id="btnReAdopt">重新领养一群</div>
+</div>
+
+<div id="loader">
+  <div class="goat">🐑</div>
+  <div class="txt">正在铺开奶油色纸面</div>
+  <div class="bar"><i></i></div>
+</div>
+
+<script src="../assets/vendor/three-0.156.0.min.js"></script>
+<script>
+"use strict";
+/* =========================================================
+   0 · 工具函数
+   ========================================================= */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const easeOutBack = (t) => 1 + 2.1 * Math.pow(t - 1, 3) + 1.1 * Math.pow(t - 1, 2);
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const rand = (a = 0, b = 1) => a + (b - a) * Math.random();
+const randi = (a, b) => Math.floor(rand(a, b + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash2(x, y) {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = smoothstep(xf), v = smoothstep(yf);
+  const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return lerp(lerp(a, b, u), lerp(c, d, u), v);
+}
+function fbm(x, y, oct = 3) {
+  let s = 0, amp = 0.5, f = 1;
+  for (let i = 0; i < oct; i++) { s += amp * vnoise(x * f, y * f); f *= 2; amp *= 0.5; }
+  return s;
+}
+function mixRGB(a, b, t) {
+  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+}
+function rgba(c, a = 1) {
+  return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a.toFixed(3) + ')';
+}
+function rgbHex(c) {
+  const h = (n) => ('0' + clamp(n | 0, 0, 255).toString(16)).slice(-2);
+  return '#' + h(c[0]) + h(c[1]) + h(c[2]);
+}
+function shadeOf(c, k) { return rgbHex([c[0] * k, c[1] * k, c[2] * k]); }
+
+/* 平滑阻尼 */
+function damp(cur, target, lambda, dt) { return lerp(cur, target, 1 - Math.exp(-lambda * dt)); }
+function dampVec3(v, tx, ty, tz, lambda, dt) {
+  v.x = damp(v.x, tx, lambda, dt);
+  v.y = damp(v.y, ty, lambda, dt);
+  v.z = damp(v.z, tz, lambda, dt);
+  return v;
+}
+
+/* =========================================================
+   1 · 纸面 / 颗粒 / 粗糙边缘（Canvas 2D 生成）
+   ========================================================= */
+function makePaperTexture(size = 1024) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f7eeda';
+  g.fillRect(0, 0, size, size);
+
+  // 大块柔和色斑，让纸不平
+  for (let i = 0; i < 26; i++) {
+    const x = rand(0, size), y = rand(0, size), r = rand(size * 0.06, size * 0.32);
+    const grd = g.createRadialGradient(x, y, 0, x, y, r);
+    const warm = Math.random() > 0.5;
+    grd.addColorStop(0, warm ? 'rgba(243,229,201,0.55)' : 'rgba(255,250,238,0.5)');
+    grd.addColorStop(1, 'rgba(247,238,218,0)');
+    g.fillStyle = grd;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // 纤维
+  g.lineCap = 'round';
+  for (let i = 0; i < 1700; i++) {
+    const x = rand(0, size), y = rand(0, size);
+    const len = rand(3, 34), ang = rand(0, TAU);
+    g.strokeStyle = 'rgba(' + (150 + rand(-20, 25) | 0) + ',' + (128 + rand(-18, 22) | 0) + ',' + (100 + rand(-18, 22) | 0) + ',' + rand(0.03, 0.12).toFixed(3) + ')';
+    g.lineWidth = rand(0.6, 1.6);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(ang) * len * 0.5 + rand(-3, 3), y + Math.sin(ang) * len * 0.5 + rand(-3, 3),
+      x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    g.stroke();
+  }
+  // 细颗粒
+  const img = g.getImageData(0, 0, size, size);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * 12;
+    d[i] += n; d[i + 1] += n * 0.95; d[i + 2] += n * 0.85;
+  }
+  g.putImageData(img, 0, 0);
+
+  // 暗角
+  const vg = g.createRadialGradient(size * 0.5, size * 0.46, size * 0.25, size * 0.5, size * 0.5, size * 0.78);
+  vg.addColorStop(0, 'rgba(120,92,58,0)');
+  vg.addColorStop(1, 'rgba(120,92,58,0.16)');
+  g.fillStyle = vg;
+  g.fillRect(0, 0, size, size);
+  return c;
+}
+
+function makeGrainTexture(size = 320) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, size, size);
+  const img = g.createImageData(size, size);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = Math.random();
+    img.data[i] = 90; img.data[i + 1] = 74; img.data[i + 2] = 55;
+    img.data[i + 3] = v > 0.55 ? (v - 0.55) * 46 : 0;
+  }
+  g.putImageData(img, 0, 0);
+  // 几缕纸纹划痕
+  for (let i = 0; i < 40; i++) {
+    g.strokeStyle = 'rgba(96,78,58,' + rand(0.05, 0.16).toFixed(3) + ')';
+    g.lineWidth = rand(0.5, 1.4);
+    g.beginPath();
+    const x = rand(0, size), y = rand(0, size), a = rand(-0.35, 0.35);
+    g.moveTo(x, y); g.lineTo(x + Math.cos(a) * rand(8, 40), y + Math.sin(a) * rand(8, 40));
+    g.stroke();
+  }
+  return c;
+}
+
+function makeRoughMask(size = 256) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, size, size);
+  g.globalCompositeOperation = 'destination-out';
+  const EDGE = 6;
+  for (let i = 0; i < 260; i++) {
+    const t = Math.random();
+    const side = Math.floor(rand(0, 4));
+    let x, y;
+    if (side === 0) { x = t * size; y = rand(-EDGE, EDGE * 1.6); }
+    else if (side === 1) { x = t * size; y = size - rand(-EDGE, EDGE * 1.6); }
+    else if (side === 2) { x = rand(-EDGE, EDGE * 1.6); y = t * size; }
+    else { x = size - rand(-EDGE, EDGE * 1.6); y = t * size; }
+    g.beginPath();
+    g.ellipse(x, y, rand(1.2, 7), rand(0.8, 3.4), rand(0, TAU), 0, TAU);
+    g.fill();
+  }
+  return c;
+}
+
+(function injectPaper() {
+  const paper = makePaperTexture(1024);
+  const grain = makeGrainTexture(320);
+  const mask = makeRoughMask(256);
+  document.documentElement.style.setProperty('--grain', 'url(' + grain.toDataURL('image/png') + ')');
+  document.documentElement.style.setProperty('--roughMask', 'url(' + mask.toDataURL('image/png') + ')');
+  document.getElementById('paperBg').style.backgroundImage = 'url(' + paper.toDataURL('image/jpeg', 0.88) + ')';
+})();
+
+/* =========================================================
+   2 · 渲染器 / 场景 / 相机 / 灯光
+   ========================================================= */
+const canvasEl = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearAlpha(0);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 300);
+
+const hemi = new THREE.HemisphereLight(0xdfeaf6, 0x8ea05c, 0.62);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d2, 1.55);
+sun.position.set(14, 20, 12);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xcfe0ff, 0.28);
+fill.position.set(-12, 8, -10);
+scene.add(fill);
+const amb = new THREE.AmbientLight(0xfff6e4, 0.32);
+scene.add(amb);
+
+/* 卡通渐变贴图 */
+function makeGradientMap(stops) {
+  const size = stops.length;
+  const data = new Uint8Array(size * 4);
+  for (let i = 0; i < size; i++) {
+    const v = (stops[i] * 255) | 0;
+    data[i * 4] = v; data[i * 4 + 1] = v; data[i * 4 + 2] = v; data[i * 4 + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, size, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+const GRAD = makeGradientMap([0.44, 0.62, 0.82, 1.0]);
+const GRAD_SOFT = makeGradientMap([0.7, 0.8, 0.9, 1.0]);
+
+/* =========================================================
+   3 · 牧场几何：地形、河、草地边界
+   ========================================================= */
+const WORLD = 27;              // 地面半边长
+const TEX_SIZE = 2048;
+const TEX_MIN = -28, TEX_RANGE = 56;
+
+function w2px(x, z) {
+  return [(x - TEX_MIN) / TEX_RANGE * TEX_SIZE, (z - TEX_MIN) / TEX_RANGE * TEX_SIZE];
+}
+function blobR(th) {
+  return 22.0 + 2.4 * Math.sin(th * 3 + 0.7) + 1.3 * Math.sin(th * 5 - 1.9) + 0.9 * Math.sin(th * 9 + 2.2);
+}
+function insideMeadow(x, z, margin = 0) {
+  const th = Math.atan2(z, x);
+  return Math.hypot(x, z) < blobR(th) - margin;
+}
+
+/* 河流：沿 z 方向的蜿蜒曲线 */
+function riverCenterX(z) {
+  return -7.1 + 2.5 * Math.sin(z * 0.132 + 0.55) + 0.85 * Math.sin(z * 0.31 + 2.0);
+}
+function riverHalfW(z) { return 1.42 + 0.34 * Math.sin(z * 0.21 + 1.1); }
+function riverSigned(x, z) { return x - riverCenterX(z); }
+function isWater(x, z, pad = 0) { return Math.abs(riverSigned(x, z)) < riverHalfW(z) + pad; }
+function inRiverBand(x, z, pad = 0) { return Math.abs(x - riverCenterX(z)) < riverHalfW(z) + pad; }
+
+/* 小路 */
+function pathX(z) { return 9.3 + 2.0 * Math.sin(z * 0.145 + 0.75); }
+function onPath(x, z, pad = 0) { return Math.abs(x - pathX(z)) < 1.15 + pad; }
+
+function baseH(x, z) {
+  let h = 1.05 * fbm((x + 30) * 0.062, (z + 30) * 0.062, 3) - 0.42;
+  h += smoothstep((x - 1) / 17) * 2.15;
+  h += smoothstep((-x - 9) / 11) * 0.55;
+  h += 0.16 * Math.sin((x - z) * 0.16);
+  return h;
+}
+function terrainH(x, z) {
+  const b = baseH(x, z);
+  const nd = riverSigned(x, z) / riverHalfW(z);
+  return b - Math.exp(-nd * nd * 1.15) * 1.28;
+}
+function waterYAt(z) { return baseH(riverCenterX(z), z) - 0.34; }
+
+/* 草地色 —— 靠近岸边深绿，中间嫩绿，右侧黄绿与麦黄 */
+const C_DEEP = [52, 84, 48];
+const C_FRESH = [132, 172, 84];
+const C_MID = [100, 140, 70];
+const C_YELLOW = [190, 190, 106];
+const C_WHEAT = [212, 190, 128];
+
+function grassColorAt(x, z) {
+  const d = riverSigned(x, z), hw = riverHalfW(z);
+  const bank = clamp(1 - Math.abs(Math.abs(d) - hw - 0.6) / 3.0, 0, 1);
+  const rightF = smoothstep((x - 3.0) / 12);
+  const wheatF = smoothstep((x - 11.0) / 8);
+  const leftF = smoothstep((-x - 6) / 11);
+  let c = C_FRESH.slice();
+  c = mixRGB(c, C_MID, rightF * 0.3 + leftF * 0.55);
+  c = mixRGB(c, C_YELLOW, rightF * 0.85);
+  c = mixRGB(c, C_WHEAT, wheatF * 0.82);
+  c = mixRGB(c, C_DEEP, bank * 0.9);
+  // 噪声
+  const n = (fbm(x * 0.22 + 5, z * 0.22, 3) - 0.5) * 30;
+  return [c[0] + n, c[1] + n * 0.9, c[2] + n * 0.6];
+}
+
+/* 七棵圆冠树的位置（地面贴图与 3D 共用） */
+const TREE_SPOTS = [
+  { x: -3.4, z: -14.4, s: 1.0, hue: 0 },
+  { x: 4.7, z: -16.2, s: 0.86, hue: 1 },
+  { x: 13.6, z: -8.6, s: 1.05, hue: 2 },
+  { x: -14.4, z: 8.2, s: 0.8, hue: 0 },
+  { x: 14.8, z: 11.6, s: 0.95, hue: 3 },
+  { x: -1.6, z: 15.4, s: 0.9, hue: 1 },
+  { x: 6.4, z: 4.3, s: 0.72, hue: 2 },
+];
+
+/* =========================================================
+   4 · 地面贴图（手绘草场 / 河 / 小路 / 野花）
+   ========================================================= */
+function paintGround() {
+  const c = document.createElement('canvas');
+  c.width = c.height = TEX_SIZE;
+  const g = c.getContext('2d');
+  const R = mulberry32(90210);
+  const rr = (a, b) => a + (b - a) * R();
+  const rp = (arr) => arr[Math.floor(R() * arr.length)];
+
+  g.fillStyle = '#f7eeda';
+  g.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  /* --- 铺底色：大笔触色块 --- */
+  for (let i = 0; i < 22000; i++) {
+    const th = R() * TAU;
+    const rad = Math.sqrt(R()) * blobR(th) * 1.06;
+    const x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+    const [px, py] = w2px(x, z);
+    if (px < -40 || py < -40 || px > TEX_SIZE + 40 || py > TEX_SIZE + 40) continue;
+    const col = grassColorAt(x, z);
+    const size = rr(16, 42);
+    g.save();
+    g.translate(px, py);
+    g.rotate(rr(-0.7, 0.7));
+    g.globalAlpha = rr(0.1, 0.3);
+    g.fillStyle = rgba(col, 1);
+    g.beginPath();
+    g.ellipse(0, 0, size, size * rr(0.35, 0.75), 0, 0, TAU);
+    g.fill();
+    g.restore();
+  }
+
+  /* --- 细笔触草纹 --- */
+  g.lineCap = 'round';
+  for (let i = 0; i < 26000; i++) {
+    const th = R() * TAU;
+    const rad = Math.sqrt(R()) * blobR(th);
+    const x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+    if (isWater(x, z, -0.5) || onPath(x, z, -0.4)) continue;
+    const [px, py] = w2px(x, z);
+    const col = grassColorAt(x, z);
+    const bright = rr(-0.35, 0.45);
+    const cc = [col[0] * (1 + bright * 0.5), col[1] * (1 + bright * 0.55), col[2] * (1 + bright * 0.3)];
+    const len = rr(6, 24);
+    const ang = rr(-0.42, 0.42) + Math.sin(z * 0.2) * 0.1;
+    g.strokeStyle = rgba(cc, rr(0.12, 0.4));
+    g.lineWidth = rr(1.2, 4.2);
+    g.beginPath();
+    g.moveTo(px, py);
+    g.quadraticCurveTo(px + Math.cos(ang) * len * 0.6 + rr(-3, 3), py + Math.sin(ang) * len * 0.6, px + Math.cos(ang) * len, py + Math.sin(ang) * len);
+    g.stroke();
+  }
+
+  /* --- 河岸：湿泥与深绿 --- */
+  for (let i = 0; i < 900; i++) {
+    const z = rr(-26, 26);
+    const side = R() > 0.5 ? 1 : -1;
+    const x = riverCenterX(z) + side * (riverHalfW(z) + rr(0.1, 1.5));
+    const [px, py] = w2px(x, z);
+    g.globalAlpha = rr(0.16, 0.4);
+    g.fillStyle = side > 0 && R() > 0.45 ? 'rgba(96,104,64,1)' : 'rgba(58,82,52,1)';
+    g.beginPath();
+    g.ellipse(px, py, rr(6, 22), rr(3, 10), rr(-0.5, 0.5), 0, TAU);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+
+  /* --- 水面底色（水网格之下） --- */
+  for (let i = 0; i < 2600; i++) {
+    const z = rr(-27, 27);
+    const t = rr(-1, 1);
+    const x = riverCenterX(z) + t * riverHalfW(z);
+    const [px, py] = w2px(x, z);
+    const deep = 1 - Math.abs(t);
+    const cc = mixRGB([110, 154, 142], [70, 124, 162], deep);
+    g.globalAlpha = rr(0.2, 0.5) * (0.35 + deep * 0.75);
+    g.fillStyle = rgba(cc, 1);
+    g.beginPath();
+    g.ellipse(px, py, rr(8, 20), rr(4, 9), rr(-0.2, 0.2), 0, TAU);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+
+  /* --- 河岸：连续湿边（深绿 + 浅沙） --- */
+  for (let side = -1; side <= 1; side += 2) {
+    for (const [lw, colA] of [[22, 0.2], [9, 0.24], [4, 0.18]]) {
+      g.beginPath();
+      for (let z = -27; z <= 27; z += 0.7) {
+        const x = riverCenterX(z) + side * (riverHalfW(z) + 0.1 + Math.sin(z * 1.35 + side * 1.7) * 0.14);
+        const [px, py] = w2px(x, z);
+        if (z === -27) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.strokeStyle = lw === 4 ? 'rgba(206,200,160,' + colA + ')' : 'rgba(62,86,56,' + colA + ')';
+      g.lineWidth = lw;
+      g.stroke();
+    }
+  }
+
+  /* --- 沙色小路：底色 + 车辙 + 砂石 --- */
+  for (let i = 0; i < 3200; i++) {
+    const z = rr(-25, 25);
+    const x = pathX(z) + rr(-1.05, 1.05);
+    const [px, py] = w2px(x, z);
+    const edge = Math.abs(x - pathX(z)) / 1.05;
+    const cc = mixRGB([226, 208, 168], [198, 173, 130], edge * 0.7 + rr(-0.1, 0.2));
+    g.globalAlpha = rr(0.22, 0.5) * (1 - edge * 0.45);
+    g.fillStyle = rgba(cc, 1);
+    g.beginPath();
+    g.ellipse(px, py, rr(4, 15), rr(3, 8), rr(-0.3, 0.3), 0, TAU);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  // 车辙
+  for (const rut of [-0.46, 0.44]) {
+    for (let i = 0; i < 900; i++) {
+      const z = rr(-25, 25);
+      const x = pathX(z) + rut + rr(-0.12, 0.12);
+      const [px, py] = w2px(x, z);
+      g.strokeStyle = 'rgba(150,124,88,' + rr(0.1, 0.28).toFixed(3) + ')';
+      g.lineWidth = rr(1.5, 4);
+      g.beginPath();
+      g.moveTo(px - 3, py + rr(-6, 6));
+      g.lineTo(px + 3, py + rr(-6, 6));
+      g.stroke();
+    }
+  }
+  // 砂石
+  for (let i = 0; i < 1500; i++) {
+    const z = rr(-25, 25);
+    const x = pathX(z) + rr(-1.5, 1.5);
+    const [px, py] = w2px(x, z);
+    g.fillStyle = rgba([160, 146, 118], rr(0.15, 0.5));
+    const s = rr(0.8, 2.6);
+    g.beginPath(); g.ellipse(px, py, s, s * 0.75, rr(0, 3), 0, TAU); g.fill();
+  }
+
+  /* --- 野花（画在纸上的小花） --- */
+  const petals = [[244, 240, 218], [238, 202, 196], [236, 216, 130], [214, 208, 232]];
+  for (let i = 0; i < 1400; i++) {
+    const th = R() * TAU;
+    const rad = Math.sqrt(R()) * blobR(th) * 0.94;
+    const x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+    if (isWater(x, z, 0.4) || onPath(x, z, 0.3)) continue;
+    if (x < 1 && R() > 0.25) continue;
+    const [px, py] = w2px(x, z);
+    const col = rp(petals);
+    const s = rr(2.2, 5.2);
+    g.globalAlpha = rr(0.4, 0.9);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * TAU + rr(-0.2, 0.2);
+      g.fillStyle = rgba(col, 1);
+      g.beginPath();
+      g.ellipse(px + Math.cos(a) * s * 0.62, py + Math.sin(a) * s * 0.62, s * 0.42, s * 0.3, a, 0, TAU);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(210,170,80,0.9)';
+    g.beginPath(); g.arc(px, py, s * 0.24, 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+
+  /* --- 树下的淡影 --- */
+  g.globalAlpha = 1;
+  TREE_SPOTS.forEach((t) => {
+    const [px, py] = w2px(t.x + 0.35, t.z + 0.25);
+    const rad = 2.4 * t.s;
+    const grd = g.createRadialGradient(px, py, 0, px, py, rad / TEX_RANGE * TEX_SIZE);
+    grd.addColorStop(0, 'rgba(58,74,46,0.30)');
+    grd.addColorStop(1, 'rgba(58,74,46,0)');
+    g.fillStyle = grd;
+    const rr2 = rad / TEX_RANGE * TEX_SIZE;
+    g.fillRect(px - rr2, py - rr2, rr2 * 2, rr2 * 2);
+  });
+
+  /* --- 边缘干刷飞白：用遮罩抠出牧场形状 --- */
+  const mask = document.createElement('canvas');
+  mask.width = mask.height = TEX_SIZE;
+  const m = mask.getContext('2d');
+  m.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
+  m.fillStyle = '#fff';
+  m.beginPath();
+  const STEPS = 720;
+  for (let i = 0; i <= STEPS; i++) {
+    const th = (i / STEPS) * TAU;
+    const rad = blobR(th);
+    const [px, py] = w2px(Math.cos(th) * rad, Math.sin(th) * rad);
+    if (i === 0) m.moveTo(px, py); else m.lineTo(px, py);
+  }
+  m.closePath();
+  m.fill();
+  // 边缘手绘毛边：沿边界画很多小圆
+  for (let i = 0; i < 5200; i++) {
+    const th = R() * TAU;
+    const rad = blobR(th) + rr(-1.6, 0.5);
+    const [px, py] = w2px(Math.cos(th) * rad, Math.sin(th) * rad);
+    const s = rr(2, 11);
+    m.beginPath(); m.ellipse(px, py, s, s * rr(0.4, 1), rr(0, TAU), 0, TAU); m.fill();
+  }
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(mask, 0, 0);
+  g.globalCompositeOperation = 'destination-out';
+  // 飞白小孔
+  for (let i = 0; i < 900; i++) {
+    const th = R() * TAU;
+    const rad = blobR(th) + rr(-2.4, 1.2);
+    const [px, py] = w2px(Math.cos(th) * rad, Math.sin(th) * rad);
+    g.globalAlpha = rr(0.3, 0.85);
+    g.beginPath(); g.ellipse(px, py, rr(1, 6), rr(1, 4), rr(0, TAU), 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  // 内缘再补一圈深一点的草色，让边界有厚度
+  for (let i = 0; i < 2600; i++) {
+    const th = R() * TAU;
+    const rad = blobR(th) - rr(0.2, 2.6);
+    const [px, py] = w2px(Math.cos(th) * rad, Math.sin(th) * rad);
+    const col = grassColorAt(Math.cos(th) * rad, Math.sin(th) * rad);
+    g.globalAlpha = rr(0.12, 0.3);
+    g.fillStyle = rgba(col, 1);
+    g.beginPath(); g.ellipse(px, py, rr(4, 12), rr(2, 6), rr(0, TAU), 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+  // 补的笔触不能越出边界
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(mask, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+
+  return c;
+}
+
+const groundTex = new THREE.CanvasTexture(paintGround());
+if ('colorSpace' in groundTex && THREE.SRGBColorSpace) groundTex.colorSpace = THREE.SRGBColorSpace;
+groundTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+groundTex.flipY = false;
+
+/* 地面网格 */
+function buildGround() {
+  const SEG = 220;
+  const geo = new THREE.PlaneGeometry(WORLD * 2, WORLD * 2, SEG, SEG);
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    // PlaneGeometry 在 XY 平面，rotate 后 x->x, y->-z
+    const z = -y;
+    pos.setZ(i, terrainH(x, z));
+    uv.setXY(i, (x - TEX_MIN) / TEX_RANGE, (z - TEX_MIN) / TEX_RANGE);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshToonMaterial({
+    map: groundTex,
+    gradientMap: GRAD,
+    transparent: true,
+    alphaTest: 0.28,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.receiveShadow = false;
+  return mesh;
+}
+const groundMesh = buildGround();
+scene.add(groundMesh);
+
+/* 牧场在纸面上的投影 */
+const groundShadow = new THREE.Mesh(groundMesh.geometry, new THREE.MeshBasicMaterial({
+  map: groundTex, transparent: true, alphaTest: 0.3, color: 0x4c3d2c, opacity: 0.16, depthWrite: false,
+}));
+groundShadow.rotation.x = -Math.PI / 2;
+groundShadow.position.set(0.55, -0.12, -0.75);
+groundShadow.scale.set(1.012, 1.012, 1);
+groundShadow.renderOrder = -2;
+scene.add(groundShadow);
+
+/* =========================================================
+   5 · 河面
+   ========================================================= */
+function makeWaterTexture() {
+  const w = 256, h = 512;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, w, 0);
+  grd.addColorStop(0.0, 'rgba(150,196,180,0.96)');
+  grd.addColorStop(0.14, 'rgba(112,172,164,0.96)');
+  grd.addColorStop(0.42, 'rgba(92,152,196,0.96)');
+  grd.addColorStop(0.58, 'rgba(84,144,192,0.96)');
+  grd.addColorStop(0.86, 'rgba(112,172,164,0.96)');
+  grd.addColorStop(1.0, 'rgba(150,196,180,0.96)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, w, h);
+  // 波纹线
+  const R = mulberry32(4242);
+  for (let i = 0; i < 420; i++) {
+    const y = R() * h, x = R() * w;
+    const len = 14 + R() * 64;
+    g.strokeStyle = 'rgba(242,252,248,' + (0.1 + R() * 0.36).toFixed(3) + ')';
+    g.lineWidth = 0.8 + R() * 2.6;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.bezierCurveTo(x + len * 0.3, y - 3, x + len * 0.7, y + 3, x + len, y);
+    g.stroke();
+  }
+  // 顺流的长笔触
+  for (let i = 0; i < 90; i++) {
+    const x0 = 12 + R() * (w - 24);
+    const y0 = R() * h;
+    g.strokeStyle = 'rgba(226,244,240,' + (0.06 + R() * 0.2).toFixed(3) + ')';
+    g.lineWidth = 1 + R() * 2.4;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.bezierCurveTo(x0 + 2 + R() * 5, y0 + 40, x0 - 2 - R() * 5, y0 + 90, x0 + R() * 4, y0 + 130 + R() * 60);
+    g.stroke();
+  }
+  for (let i = 0; i < 70; i++) {
+    g.fillStyle = 'rgba(255,255,255,' + (0.05 + R() * 0.17).toFixed(3) + ')';
+    g.beginPath();
+    g.ellipse(R() * w, R() * h, 2 + R() * 10, 1 + R() * 2.4, 0, 0, TAU);
+    g.fill();
+  }
+  // 岸边淡出
+  const fade = g.createLinearGradient(0, 0, w, 0);
+  fade.addColorStop(0, 'rgba(0,0,0,1)');
+  fade.addColorStop(0.12, 'rgba(0,0,0,0)');
+  fade.addColorStop(0.88, 'rgba(0,0,0,0)');
+  fade.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = fade;
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+const waterTex = new THREE.CanvasTexture(makeWaterTexture());
+if ('colorSpace' in waterTex && THREE.SRGBColorSpace) waterTex.colorSpace = THREE.SRGBColorSpace;
+waterTex.wrapS = THREE.ClampToEdgeWrapping;
+waterTex.wrapT = THREE.RepeatWrapping;
+
+const waterMesh = (function () {
+  // 河只在牧场范围内流动
+  let zA = 27, zB = -27;
+  for (let z = -26.5; z <= 26.5; z += 0.2) {
+    if (insideMeadow(riverCenterX(z), z, 1.2)) {
+      if (z < zA) zA = z;
+      if (z > zB) zB = z;
+    }
+  }
+  if (zB <= zA) { zA = -20; zB = 20; }
+  zA += 0.35; zB -= 0.35;
+  const NZ = 150, NX = 10;
+  const positions = [], uvs = [], colors = [], indices = [];
+  for (let i = 0; i <= NZ; i++) {
+    const z = lerp(zA, zB, i / NZ);
+    const cx = riverCenterX(z);
+    const fadeEnd = smoothstep(Math.min(i, NZ - i) / 16);
+    let hw = riverHalfW(z) + 0.22;
+    let k = 1.0;
+    while (k > 0.1 && !(insideMeadow(cx + hw * k, z, 0.5) && insideMeadow(cx - hw * k, z, 0.5))) k -= 0.06;
+    hw *= Math.max(0.02, Math.min(k, fadeEnd));
+    for (let j = 0; j <= NX; j++) {
+      const t = (j / NX) * 2 - 1;
+      const x = cx + t * hw;
+      positions.push(x, waterYAt(z), z);
+      uvs.push(j / NX, (z - zA) * 1.6);
+      const aEdge = 1 - smoothstep(0.74, 1.0, Math.abs(t));
+      colors.push(1, 1, 1, aEdge * (0.35 + 0.65 * fadeEnd));
+    }
+  }
+  for (let i = 0; i < NZ; i++) {
+    for (let j = 0; j < NX; j++) {
+      const a = i * (NX + 1) + j, b = a + 1, c2 = a + NX + 1, d = c2 + 1;
+      indices.push(a, c2, b, b, c2, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    map: waterTex,
+    transparent: true,
+    opacity: 0.86,
+    roughness: 0.24,
+    metalness: 0.12,
+    color: 0xffffff,
+    vertexColors: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.renderOrder = 2;
+  return m;
+})();
+scene.add(waterMesh);
+const waterBase = waterMesh.geometry.attributes.position.array.slice(0);
+/* =========================================================
+   6 · 通用几何工具
+   ========================================================= */
+function mergeParts(parts) {
+  // parts: [{ geo, matrix, color:[r,g,b] }]
+  const pos = [], nor = [], col = [];
+  const v = new THREE.Vector3(), n = new THREE.Vector3();
+  const nm = new THREE.Matrix3();
+  parts.forEach((p) => {
+    let g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
+    const m = p.matrix || new THREE.Matrix4();
+    const posAttr = g.attributes.position, norAttr = g.attributes.normal;
+    nm.getNormalMatrix(m);
+    const c = p.color || [1, 1, 1];
+    for (let i = 0; i < posAttr.count; i++) {
+      v.fromBufferAttribute(posAttr, i).applyMatrix4(m);
+      pos.push(v.x, v.y, v.z);
+      if (norAttr) { n.fromBufferAttribute(norAttr, i).applyMatrix3(nm).normalize(); nor.push(n.x, n.y, n.z); }
+      else nor.push(0, 1, 0);
+      col.push(c[0], c[1], c[2]);
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+function inflateGeo(geo, amount) {
+  const g = geo.clone();
+  const p = g.attributes.position, n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    p.setXYZ(i,
+      p.getX(i) + n.getX(i) * amount,
+      p.getY(i) + n.getY(i) * amount,
+      p.getZ(i) + n.getZ(i) * amount);
+  }
+  return g;
+}
+function inkMat(color, opacity) {
+  return new THREE.MeshBasicMaterial({
+    color: color === undefined ? 0x4a3b30 : color,
+    side: THREE.BackSide,
+    transparent: opacity !== undefined,
+    opacity: opacity === undefined ? 1 : opacity,
+  });
+}
+function addOutline(mesh, amount, color) {
+  const o = new THREE.Mesh(inflateGeo(mesh.geometry, amount), inkMat(color || 0x4a3b30));
+  o.renderOrder = -1;
+  mesh.add(o);
+  return o;
+}
+
+const toonCache = new Map();
+function toonMat(color, opts) {
+  const key = color + '|' + JSON.stringify(opts || {});
+  if (toonCache.has(key)) return toonCache.get(key);
+  const m = new THREE.MeshToonMaterial(Object.assign({ color: color, gradientMap: GRAD }, opts || {}));
+  toonCache.set(key, m);
+  return m;
+}
+
+/* 圆形柔和阴影贴图 */
+const shadowTex = (function () {
+  const s = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  grd.addColorStop(0, 'rgba(74,58,44,0.55)');
+  grd.addColorStop(0.45, 'rgba(74,58,44,0.3)');
+  grd.addColorStop(1, 'rgba(74,58,44,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, s, s);
+  const t = new THREE.CanvasTexture(c);
+  return t;
+})();
+function makeBlobShadow(size, opacity) {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: opacity || 0.5, depthWrite: false, color: 0x8a7358 })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.renderOrder = 1;
+  return m;
+}
+
+/* =========================================================
+   7 · 树
+   ========================================================= */
+const TREES = TREE_SPOTS.map((t) => ({ x: t.x, z: t.z, s: t.s, hue: t.hue, pink: t.hue === 3 }));
+const TREE_COLORS = [
+  ['#8fae63', '#6d9150', '#a9c078'],
+  ['#7fa25c', '#5c7f47', '#9ab96e'],
+  ['#a8b96a', '#849a52', '#c2cf86'],
+];
+const treePositions = TREES.map((t) => new THREE.Vector3(t.x, 0, t.z));
+
+function buildTree(cfg) {
+  const group = new THREE.Group();
+  const h = 2.5 * cfg.s;
+  const trunkH = 1.55 * cfg.s;
+  const parts = [];
+  // 树干（略歪）
+  const trunkGeo = new THREE.CylinderGeometry(0.15 * cfg.s, 0.24 * cfg.s, trunkH, 7, 2);
+  const tm = new THREE.Matrix4().makeTranslation(0, trunkH / 2, 0);
+  parts.push({ geo: trunkGeo, matrix: tm, color: [0.44, 0.34, 0.25] });
+  // 圆冠：几团错落的球
+  const crownSpecs = [
+    [0, trunkH + 0.72 * cfg.s, 0, 1.05 * cfg.s],
+    [-0.62, trunkH + 0.52 * cfg.s, 0.22, 0.78 * cfg.s],
+    [0.66, trunkH + 0.44 * cfg.s, -0.16, 0.72 * cfg.s],
+    [0.2, trunkH + 1.12 * cfg.s, 0.1, 0.66 * cfg.s],
+    [-0.3, trunkH + 0.9 * cfg.s, -0.5, 0.62 * cfg.s],
+  ];
+  const pal = cfg.pink ? ['#f0c2ca', '#dfa6b3', '#f7d6da'] : TREE_COLORS[cfg.hue % 3];
+  const R = mulberry32(cfg.x * 71 + cfg.z * 13 + 5);
+  crownSpecs.forEach((cs, i) => {
+    const geo = new THREE.IcosahedronGeometry(cs[3], 2);
+    const m = new THREE.Matrix4().makeTranslation(cs[0] + (R() - 0.5) * 0.2, cs[1], cs[2] + (R() - 0.5) * 0.2);
+    const hex = pal[i % pal.length];
+    const col = [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
+    parts.push({ geo, matrix: m, color: col });
+  });
+  const crown = new THREE.Mesh(mergeParts(parts), new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: GRAD_SOFT }));
+  group.add(crown);
+  addOutline(crown, 0.032, 0x54443a);
+
+  const sh = makeBlobShadow(2.6 * cfg.s, 0.34);
+  sh.position.y = 0.02;
+  group.add(sh);
+  group.position.set(cfg.x, terrainH(cfg.x, cfg.z), cfg.z);
+  group.rotation.y = R() * TAU;
+  return group;
+}
+TREES.forEach((t) => { if (t.pink === undefined) t.pink = (t.hue === 3); scene.add(buildTree(t)); });
+
+/* =========================================================
+   8 · 栅栏 / 风车 / 木牌 / 芦苇 / 石头 / 蘑菇
+   ========================================================= */
+function buildFence() {
+  const group = new THREE.Group();
+  const parts = [];
+  const posts = [];
+  const zLine = -13.4;
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    const x = lerp(10.2, 16.6, t);
+    const z = zLine + Math.sin(t * 2.4) * 0.5;
+    posts.push([x, z]);
+  }
+  posts.forEach(([x, z], i) => {
+    const y = terrainH(x, z);
+    const hh = 1.15 + Math.sin(i * 2.1) * 0.06;
+    const g = new THREE.CylinderGeometry(0.075, 0.095, hh, 6);
+    parts.push({ geo: g, matrix: new THREE.Matrix4().makeTranslation(x, y + hh / 2, z), color: [0.57, 0.45, 0.32] });
+    posts[i].y = y + hh;
+  });
+  for (let i = 0; i < posts.length - 1; i++) {
+    const [x1, z1] = posts[i], [x2, z2] = posts[i + 1];
+    const y1 = terrainH(x1, z1), y2 = terrainH(x2, z2);
+    const midX = (x1 + x2) / 2, midZ = (z1 + z2) / 2;
+    const len = Math.hypot(x2 - x1, z2 - z1) + 0.1;
+    const ang = Math.atan2(z2 - z1, x2 - x1);
+    [0.45, 0.85].forEach((hh, k) => {
+      const g = new THREE.BoxGeometry(len, 0.14, 0.075);
+      const m = new THREE.Matrix4()
+        .makeTranslation(midX, (y1 + y2) / 2 + hh, midZ)
+        .multiply(new THREE.Matrix4().makeRotationY(-ang))
+        .multiply(new THREE.Matrix4().makeRotationZ(Math.sin(k + i) * 0.02));
+      parts.push({ geo: g, matrix: m, color: [0.63, 0.5, 0.36] });
+    });
+  }
+  const mesh = new THREE.Mesh(mergeParts(parts), toonMat(0xffffff, { vertexColors: true }));
+  addOutline(mesh, 0.03, 0x51412f);
+  group.add(mesh);
+  return group;
+}
+scene.add(buildFence());
+
+let windmillBlades = null;
+function buildWindmill() {
+  const g = new THREE.Group();
+  const x = 15.4, z = -11.0;
+  const y = terrainH(x, z);
+  const parts = [];
+  // 塔身
+  parts.push({ geo: new THREE.CylinderGeometry(0.34, 0.62, 2.2, 8), matrix: new THREE.Matrix4().makeTranslation(0, 1.1, 0), color: [0.78, 0.7, 0.56] });
+  // 屋顶
+  parts.push({ geo: new THREE.ConeGeometry(0.44, 0.5, 8), matrix: new THREE.Matrix4().makeTranslation(0, 2.48, 0), color: [0.55, 0.42, 0.32] });
+  // 小窗户
+  parts.push({ geo: new THREE.CircleGeometry(0.12, 10), matrix: new THREE.Matrix4().makeTranslation(0, 1.5, 0.42), color: [0.36, 0.3, 0.26] });
+  const tower = new THREE.Mesh(mergeParts(parts), toonMat(0xffffff, { vertexColors: true }));
+  addOutline(tower, 0.035, 0x54443a);
+  g.add(tower);
+
+  windmillBlades = new THREE.Group();
+  windmillBlades.position.set(0, 2.15, 0.42);
+  const bparts = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU;
+    const arm = new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeTranslation(0, 0.62, 0));
+    bparts.push({ geo: new THREE.BoxGeometry(0.075, 1.0, 0.06), matrix: arm.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.42, 0)), color: [0.66, 0.55, 0.4] });
+    const pm = new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeTranslation(0.14, 0.82, 0));
+    bparts.push({ geo: new THREE.BoxGeometry(0.38, 0.62, 0.035), matrix: pm, color: [0.94, 0.92, 0.82] });
+  }
+  bparts.push({ geo: new THREE.SphereGeometry(0.1, 8, 6), matrix: new THREE.Matrix4(), color: [0.5, 0.4, 0.3] });
+  const bladesMesh = new THREE.Mesh(mergeParts(bparts), toonMat(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
+  addOutline(bladesMesh, 0.028, 0x5a4a3a);
+  windmillBlades.add(bladesMesh);
+  g.add(windmillBlades);
+
+  g.position.set(x, y, z);
+  g.rotation.y = -0.5;
+  g.scale.setScalar(1.22);
+  const sh = makeBlobShadow(2.0, 0.3);
+  sh.position.y = 0.02;
+  g.add(sh);
+  return g;
+}
+scene.add(buildWindmill());
+
+/* --- 木牌「绵绵牧场」 --- */
+function makeSignTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 512, 256);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const font = '"Kaiti SC","STKaiti",KaiTi,"楷体",serif';
+  g.fillStyle = 'rgba(62,48,36,0.95)';
+  g.font = '600 88px ' + font;
+  g.save();
+  g.translate(256, 96);
+  g.rotate(-0.03);
+  g.fillText('绵绵牧场', 0, 0);
+  g.restore();
+  g.font = 'italic 30px ' + font;
+  g.fillStyle = 'rgba(72,56,42,0.72)';
+  g.fillText('mian mian pasture', 256, 162);
+  // 小羊涂鸦
+  g.fillStyle = 'rgba(255,250,238,0.92)';
+  g.beginPath(); g.arc(72, 190, 24, 0, TAU); g.fill();
+  g.beginPath(); g.arc(96, 182, 16, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(62,48,36,0.9)';
+  g.beginPath(); g.ellipse(112, 180, 12, 10, 0.2, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(62,48,36,0.8)';
+  g.fillRect(60, 206, 4, 10); g.fillRect(88, 206, 4, 10);
+  const t = new THREE.CanvasTexture(c);
+  if ('colorSpace' in t && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function buildSign() {
+  const g = new THREE.Group();
+  const x = 4.1, z = 16.4;
+  const y = terrainH(x, z);
+  const parts = [];
+  parts.push({ geo: new THREE.CylinderGeometry(0.06, 0.075, 1.35, 6), matrix: new THREE.Matrix4().makeTranslation(-0.82, 0.62, 0), color: [0.5, 0.39, 0.28] });
+  parts.push({ geo: new THREE.CylinderGeometry(0.06, 0.075, 1.35, 6), matrix: new THREE.Matrix4().makeTranslation(0.82, 0.62, 0), color: [0.5, 0.39, 0.28] });
+  parts.push({ geo: new THREE.BoxGeometry(2.6, 1.3, 0.1), matrix: new THREE.Matrix4().makeTranslation(0, 1.42, 0), color: [0.82, 0.67, 0.45] });
+  const wood = new THREE.Mesh(mergeParts(parts), toonMat(0xffffff, { vertexColors: true }));
+  addOutline(wood, 0.028, 0x5a4632);
+  g.add(wood);
+
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.5, 1.22),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(), transparent: true })
+  );
+  face.position.set(0, 1.42, 0.056);
+  g.add(face);
+  const backFace = face.clone();
+  backFace.position.z = -0.056;
+  backFace.rotation.y = Math.PI;
+  g.add(backFace);
+
+  g.position.set(x, y, z);
+  g.rotation.y = 0.06;
+  g.rotation.z = 0.012;
+  const sh = makeBlobShadow(2.4, 0.28);
+  sh.position.y = 0.02;
+  g.add(sh);
+  return g;
+}
+scene.add(buildSign());
+
+/* --- 芦苇 / 扁石 / 蘑菇 --- */
+function buildReeds() {
+  const parts = [];
+  const R = mulberry32(777);
+  for (let i = 0; i < 26; i++) {
+    const z = -20 + R() * 40;
+    const side = R() > 0.5 ? 1 : -1;
+    const x = riverCenterX(z) + side * (riverHalfW(z) + 0.5 + R() * 0.9);
+    if (!insideMeadow(x, z, 0.5)) continue;
+    const y = terrainH(x, z);
+    const n = 3 + Math.floor(R() * 5);
+    for (let k = 0; k < n; k++) {
+      const hh = 0.55 + R() * 0.6;
+      const lean = (R() - 0.5) * 0.5;
+      const m = new THREE.Matrix4()
+        .makeTranslation(x + (R() - 0.5) * 0.4, y + hh / 2, z + (R() - 0.5) * 0.4)
+        .multiply(new THREE.Matrix4().makeRotationZ(lean))
+        .multiply(new THREE.Matrix4().makeRotationY(R() * TAU));
+      parts.push({ geo: new THREE.CylinderGeometry(0.012, 0.02, hh, 4), matrix: m, color: [0.52, 0.62, 0.38] });
+      if (R() > 0.55) {
+        const mm = m.clone().multiply(new THREE.Matrix4().makeTranslation(0, hh * 0.5, 0));
+        parts.push({ geo: THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.026, 0.12, 3, 5) : new THREE.SphereGeometry(0.04, 6, 5), matrix: mm, color: [0.56, 0.4, 0.26] });
+      }
+    }
+  }
+  // 扁石
+  for (let i = 0; i < 9; i++) {
+    const z = -22 + R() * 44;
+    const side = R() > 0.5 ? 1 : -1;
+    const x = riverCenterX(z) + side * (riverHalfW(z) + 0.15 + R() * 0.5);
+    const y = terrainH(x, z) + 0.03;
+    const s = 0.28 + R() * 0.34;
+    const m = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(R() * TAU));
+    parts.push({ geo: new THREE.SphereGeometry(s, 7, 4), matrix: m.multiply(new THREE.Matrix4().makeScale(1.2, 0.32, 0.9)), color: [0.58 + R() * 0.1, 0.6 + R() * 0.1, 0.62 + R() * 0.08] });
+  }
+  const mesh = new THREE.Mesh(mergeParts(parts), toonMat(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
+  return mesh;
+}
+scene.add(buildReeds());
+
+function buildMushrooms() {
+  const parts = [];
+  const spots = [[-2.6, -13.2], [4.5, -14.9], [13.2, -7.7], [-14.0, 9.0], [-1.0, 14.6]];
+  const R = mulberry32(313);
+  spots.forEach(([tx, tz]) => {
+    for (let i = 0; i < 3; i++) {
+      const a = R() * TAU, d = 0.5 + R() * 0.9;
+      const x = tx + Math.cos(a) * d, z = tz + Math.sin(a) * d;
+      if (isWater(x, z, 0.6) || !insideMeadow(x, z, 1)) continue;
+      const y = terrainH(x, z);
+      const s = 0.1 + R() * 0.09;
+      parts.push({ geo: new THREE.CylinderGeometry(0.035 * s * 4, 0.05 * s * 4, s * 2.2, 6), matrix: new THREE.Matrix4().makeTranslation(x, y + s * 1.1, z), color: [0.94, 0.9, 0.8] });
+      parts.push({ geo: new THREE.SphereGeometry(s * 1.5, 8, 5), matrix: new THREE.Matrix4().makeTranslation(x, y + s * 2.2, z).multiply(new THREE.Matrix4().makeScale(1, 0.62, 1)), color: [0.85, 0.45, 0.38] });
+      parts.push({ geo: new THREE.SphereGeometry(s * 0.35, 6, 4), matrix: new THREE.Matrix4().makeTranslation(x + s * 0.5, y + s * 2.6, z + s * 0.3), color: [0.98, 0.94, 0.88] });
+    }
+  });
+  return new THREE.Mesh(mergeParts(parts), toonMat(0xffffff, { vertexColors: true }));
+}
+scene.add(buildMushrooms());
+
+/* =========================================================
+   9 · 草地（实例化草叶，风摆 + 羊压草）
+   ========================================================= */
+const SHEEP_SLOTS = 24;
+const grassUniforms = {
+  uTime: { value: 0 },
+  uSheep: { value: Array.from({ length: SHEEP_SLOTS }, () => new THREE.Vector4(9999, 0, 9999, 0)) },
+  uLight: { value: 1 },
+  uWind: { value: 1 },
+};
+function buildGrass() {
+  const mobile = window.innerWidth < 820;
+  const COUNT = mobile ? 14000 : 30000;
+  const base = new THREE.BufferGeometry();
+  const verts = Float32Array.from([
+    -0.0075, 0, 0, 0.0075, 0, 0,
+    -0.006, 0.6, 0, 0.006, 0.6, 0,
+    0, 1, 0
+  ]);
+  base.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  base.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+
+  const offsets = new Float32Array(COUNT * 3);
+  const rots = new Float32Array(COUNT);
+  const scales = new Float32Array(COUNT * 2);
+  const phases = new Float32Array(COUNT);
+  const tints = new Float32Array(COUNT * 3);
+  const R = mulberry32(2024);
+  let i = 0, guard = 0;
+  while (i < COUNT && guard < COUNT * 12) {
+    guard++;
+    const th = R() * TAU;
+    const rad = Math.sqrt(R()) * blobR(th) * 0.99;
+    const x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+    if (isWater(x, z, 0.35) || onPath(x, z, 0.15)) continue;
+    if (!insideMeadow(x, z, 0.6)) continue;
+    const cluster = R() > 0.5;
+    const dens = cluster ? 1 : 0.4;
+    if (R() > dens) continue;
+    const y = terrainH(x, z);
+    offsets[i * 3] = x; offsets[i * 3 + 1] = y - 0.02; offsets[i * 3 + 2] = z;
+    rots[i] = R() * TAU;
+    const hh = 0.13 + R() * 0.19;
+    scales[i * 2] = (0.95 + R() * 0.75);
+    scales[i * 2 + 1] = hh;
+    phases[i] = R() * 10;
+    const gc = grassColorAt(x, z);
+    const f = 0.86 + R() * 0.3;
+    tints[i * 3] = clamp(gc[0] / 255 * f * 0.9, 0, 1);
+    tints[i * 3 + 1] = clamp(gc[1] / 255 * f * 1.04, 0, 1);
+    tints[i * 3 + 2] = clamp(gc[2] / 255 * f * 0.74, 0, 1);
+    i++;
+  }
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute('position', base.attributes.position);
+  geo.setIndex(base.index);
+  geo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 3));
+  geo.setAttribute('aRot', new THREE.InstancedBufferAttribute(rots, 1));
+  geo.setAttribute('aScale', new THREE.InstancedBufferAttribute(scales, 2));
+  geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
+  geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(tints, 3));
+  geo.instanceCount = i;
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: grassUniforms,
+    vertexShader: `
+      attribute vec3 aOffset;
+      attribute float aRot;
+      attribute vec2 aScale;
+      attribute float aPhase;
+      attribute vec3 aTint;
+      uniform float uTime;
+      uniform vec4 uSheep[${SHEEP_SLOTS}];
+      uniform float uWind;
+      varying vec3 vColor;
+      varying float vH;
+      void main(){
+        float t = position.y;
+        float h = t * aScale.y;
+        vec2 bend = vec2(0.0);
+        // 风
+        float sway = sin(uTime * 1.5 + aPhase + aOffset.x * 0.35 + aOffset.z * 0.28) * 0.11
+                   + sin(uTime * 0.62 + aPhase * 0.6) * 0.05;
+        vec2 windDir = normalize(vec2(0.75 + sin(uTime*0.2)*0.4, 0.36));
+        bend += windDir * sway * uWind;
+        // 羊压草
+        float push = 0.0;
+        vec2 pushDir = vec2(0.0);
+        for(int i = 0; i < ${SHEEP_SLOTS}; i++){
+          if(uSheep[i].w > 0.0){
+            vec2 d = aOffset.xz - uSheep[i].xz;
+            float dist = length(d);
+            float infl = max(0.0, 1.0 - dist / (0.72 * uSheep[i].w));
+            if(infl > 0.0){
+              push = max(push, infl * infl);
+              pushDir = normalize(d + vec2(0.0001, 0.0001));
+            }
+          }
+        }
+        bend += pushDir * push * 0.42;
+        vec3 p = vec3(position.x * aScale.x, h, 0.0);
+        p.xz += bend * t;
+        float c = cos(aRot), s = sin(aRot);
+        vec3 rp = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c);
+        vec4 mv = modelViewMatrix * vec4(rp + aOffset, 1.0);
+        gl_Position = projectionMatrix * mv;
+        vColor = aTint * (0.5 + 0.42 * t);
+        vH = t;
+      }
+    `,
+    fragmentShader: `
+      uniform float uLight;
+      varying vec3 vColor;
+      varying float vH;
+      void main(){
+        vec3 c = vColor * uLight;
+        gl_FragColor = vec4(c, 1.0);
+      }
+    `,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+const grassMesh = buildGrass();
+scene.add(grassMesh);
+
+/* --- 3D 野花 --- */
+function buildFlowers() {
+  const groups = [
+    { col: [0.96, 0.94, 0.86], n: 260 },
+    { col: [0.94, 0.79, 0.76], n: 210 },
+    { col: [0.93, 0.85, 0.52], n: 230 },
+    { col: [0.82, 0.79, 0.92], n: 160 },
+  ];
+  const R = mulberry32(5150);
+  const out = new THREE.Group();
+  groups.forEach((spec) => {
+    const parts = [];
+    let made = 0, guard = 0;
+    while (made < spec.n && guard < spec.n * 10) {
+      guard++;
+      const th = R() * TAU, rad = Math.sqrt(R()) * blobR(th) * 0.9;
+      const x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+      if (isWater(x, z, 0.5) || onPath(x, z, 0.4) || !insideMeadow(x, z, 2)) continue;
+      if (x < 1 && R() > 0.25) continue;
+      const y = terrainH(x, z) - 0.03;
+      const s = 0.04 + R() * 0.032;
+      const stemH = 0.1 + R() * 0.13;
+      parts.push({ geo: new THREE.CylinderGeometry(0.006, 0.009, stemH, 3), matrix: new THREE.Matrix4().makeTranslation(x, y + stemH / 2, z), color: [0.42, 0.56, 0.32] });
+      const petal = new THREE.CircleGeometry(s * 0.42, 6);
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * TAU + R() * 0.3;
+        const m = new THREE.Matrix4()
+          .makeTranslation(x + Math.cos(a) * s * 0.52, y + stemH + 0.008, z + Math.sin(a) * s * 0.52)
+          .multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2 + 0.85))
+          .multiply(new THREE.Matrix4().makeRotationZ(a))
+          .multiply(new THREE.Matrix4().makeScale(1, 0.62, 1));
+        parts.push({ geo: petal, matrix: m, color: spec.col });
+      }
+      parts.push({ geo: new THREE.CircleGeometry(s * 0.2, 5), matrix: new THREE.Matrix4().makeTranslation(x, y + stemH + 0.014, z).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2)), color: [0.85, 0.7, 0.3] });
+      made++;
+    }
+    const mesh = new THREE.Mesh(mergeParts(parts), toonMat(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
+    out.add(mesh);
+  });
+  return out;
+}
+scene.add(buildFlowers());
+
+/* =========================================================
+   10 · 蝴蝶 / 鱼 / 萤火虫
+   ========================================================= */
+const butterflies = [];
+function buildButterflies() {
+  const cols = [0xf5e6b8, 0xe8c8d8, 0xd8e2f0, 0xf2ddc0];
+  const spots = [[2.5, 8.5], [7.6, 1.2], [-4.2, 6.4], [11.6, 6.0], [0.5, -6.0], [-9.5, 15.0]];
+  spots.forEach((sp, idx) => {
+    const g = new THREE.Group();
+    const col = cols[idx % cols.length];
+    const body = new THREE.Mesh(THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.022, 0.11, 3, 5) : new THREE.CylinderGeometry(0.025, 0.025, 0.14, 6), toonMat(0x5a4a3a));
+    body.rotation.x = Math.PI / 2;
+    g.add(body);
+    const wings = [];
+    [-1, 1].forEach((side) => {
+      const pivot = new THREE.Group();
+      const w = new THREE.Mesh(new THREE.CircleGeometry(0.115, 7), toonMat(col, { side: THREE.DoubleSide }));
+      w.position.x = side * 0.09;
+      w.scale.set(1, 1.35, 1);
+      w.rotation.y = side * 0.2;
+      pivot.add(w);
+      pivot.position.x = side * 0.01;
+      g.add(pivot);
+      wings.push({ pivot, side });
+    });
+    g.position.set(sp[0], terrainH(sp[0], sp[1]) + 0.7, sp[1]);
+    g.scale.setScalar(0.9);
+    scene.add(g);
+    butterflies.push({ obj: g, wings, home: new THREE.Vector3(sp[0], 0, sp[1]), t: rand(0, 10), speed: rand(0.5, 1.0), phase: rand(0, TAU), seed: rand(0, 100) });
+  });
+}
+buildButterflies();
+
+/* --- 鱼 --- */
+const fishes = [];
+function buildFishes() {
+  const bodyGeo = new THREE.SphereGeometry(0.15, 9, 7);
+  const tailGeo = new THREE.ConeGeometry(0.07, 0.16, 5);
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.Group();
+    const col = pick([0xdda15f, 0xc9b07a, 0xb0c6a2, 0xd7a99a]);
+    const body = new THREE.Mesh(bodyGeo, toonMat(col));
+    body.scale.set(1.55, 0.9, 0.62);
+    g.add(body);
+    const tail = new THREE.Mesh(tailGeo, toonMat(col));
+    tail.rotation.z = Math.PI / 2;
+    tail.position.x = -0.25;
+    tail.scale.set(1.1, 0.7, 1);
+    g.add(tail);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 5, 4), toonMat(0x2f2a24));
+    eye.position.set(0.12, 0.03, 0.07);
+    g.add(eye);
+    g.scale.setScalar(0.9 + Math.random() * 0.3);
+    scene.add(g);
+    fishes.push({
+      obj: g, tail, t: rand(0, 20), z: rand(-18, 18), dir: Math.random() > 0.5 ? 1 : -1,
+      speed: rand(0.35, 0.7), depth: rand(0.22, 0.42), jumpT: rand(3, 14), jumping: 0, jumpDur: 1.1,
+    });
+  }
+}
+buildFishes();
+
+/* --- 萤火虫 --- */
+const fireflyMat = (function () {
+  const s = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  grd.addColorStop(0, 'rgba(255,248,190,1)');
+  grd.addColorStop(0.35, 'rgba(240,228,140,0.72)');
+  grd.addColorStop(1, 'rgba(220,200,110,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, s, s);
+  const t = new THREE.CanvasTexture(c);
+  return new THREE.PointsMaterial({ map: t, transparent: true, opacity: 0, size: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+})();
+const fireflies = (function () {
+  const N = 110;
+  const pos = new Float32Array(N * 3);
+  const seeds = [];
+  for (let i = 0; i < N; i++) {
+    const th = Math.random() * TAU, rad = Math.sqrt(Math.random()) * 19;
+    const x = Math.cos(th) * rad, z = Math.sin(th) * rad;
+    pos[i * 3] = x; pos[i * 3 + 1] = terrainH(x, z) + rand(0.35, 2.2); pos[i * 3 + 2] = z;
+    seeds.push({ x, z, y: pos[i * 3 + 1], ph: rand(0, TAU), sp: rand(0.4, 1.1) });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(geo, fireflyMat);
+  p.frustumCulled = false;
+  return { points: p, seeds, base: pos.slice(0) };
+})();
+scene.add(fireflies.points);
+
+/* 夜里的点点星光 */
+function makeStars() {
+  const g = new THREE.Group();
+  const N = 64;
+  for (let i = 0; i < N; i++) {
+    const s = rand(0.12, 0.34);
+    const m = new THREE.Mesh(new THREE.CircleGeometry(s, 5), new THREE.MeshBasicMaterial({ color: 0xfff4c9, transparent: true, opacity: 0 }));
+    m.position.set(rand(-34, 34), rand(7, 20), rand(-38, -24));
+    m.userData.ph = rand(0, TAU);
+    m.userData.base = m.material;
+    g.add(m);
+  }
+  // 月亮：本体 + 两层柔光
+  const moon = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.9, 28), new THREE.MeshBasicMaterial({ color: 0xfff8e2, transparent: true, opacity: 0 }));
+  moon.add(disc);
+  [[4.6, 0.16], [8.4, 0.07]].forEach(([r, a]) => {
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(r, 28), new THREE.MeshBasicMaterial({ color: 0xffe9b8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.position.z = -0.02;
+    halo.userData.halo = a;
+    moon.add(halo);
+  });
+  moon.position.set(16.5, 25.5, -29);
+  moon.userData.isMoon = true;
+  moon.children[0].userData.ph = 0;
+  g.add(moon);
+  return g;
+}
+const stars = makeStars();
+scene.add(stars);
+/* =========================================================
+   11 · 小羊
+   ========================================================= */
+const WOOL = [
+  { key: 'cream', name: '奶油白', hex: 0xfbf5e6, css: '#fbf5e6' },
+  { key: 'beige', name: '浅米色', hex: 0xeee1c6, css: '#eee1c6' },
+  { key: 'charcoal', name: '炭灰', hex: 0x6d6862, css: '#6d6862' },
+  { key: 'pink', name: '淡粉', hex: 0xf4d5d6, css: '#f4d5d6' },
+  { key: 'sage', name: '鼠尾草绿', hex: 0xc2d2b2, css: '#c2d2b2' },
+  { key: 'blue', name: '淡蓝', hex: 0xcfdde8, css: '#cfdde8' },
+];
+const WOOL_BY_KEY = {};
+WOOL.forEach((w) => (WOOL_BY_KEY[w.key] = w));
+
+const ACCS = [
+  { key: 'none', name: '不戴', icon: '∅' },
+  { key: 'straw', name: '草帽', icon: '👒' },
+  { key: 'knit', name: '针织帽', icon: '🧶' },
+  { key: 'flower', name: '小花冠', icon: '🌸' },
+  { key: 'party', name: '派对帽', icon: '🎉' },
+  { key: 'beret', name: '贝雷帽', icon: '🎨' },
+  { key: 'scarf', name: '围巾', icon: '🧣' },
+  { key: 'bell', name: '铃铛', icon: '🔔' },
+];
+
+const PERS = {
+  '慢悠悠': { speed: 0.52, walkChance: 0.2, hopChance: 0.04, grazeChance: 0.46, turn: 1.4, curiosity: 0.2, tag: '云一样软，走路比风还慢' },
+  '好奇心': { speed: 0.78, walkChance: 0.4, hopChance: 0.11, grazeChance: 0.3, turn: 2.1, curiosity: 0.85, tag: '看见什么都想先闻一闻' },
+  '小活泼': { speed: 1.08, walkChance: 0.56, hopChance: 0.3, grazeChance: 0.18, turn: 2.7, curiosity: 0.6, tag: '一高兴就原地弹起来' },
+  '慢热派': { speed: 0.62, walkChance: 0.26, hopChance: 0.06, grazeChance: 0.38, turn: 1.7, curiosity: 0.3, tag: '先远远看着，熟了才靠近' },
+};
+
+const NAMES = ['棉花', '云朵', '麦芽', '慢慢', '小满', '灰豆', '团子', '桃酥', '阿绵',
+  '糯米', '汤圆', '芝麻', '布丁', '豆沙', '栗子', '奶片', '软糖', '花卷', '雪球', '豆乳',
+  '杏仁', '山楂', '青团', '糖霜', '绒绒', '泡泡', '年糕', '棉花糖', '小酥', '奶油',
+  '云吞', '小饼', '麦苗', '粉团', '小米', '松饼', '桂圆', '椰蓉', '小豆', '糯糯'];
+
+const STORIES = {
+  '慢悠悠': ['喜欢在最暖的那块石头上待到日落，连咀嚼都慢半拍。', '走三步就要停下来看看云，一天也只走半个牧场。', '睡觉会把鼻子埋进绒毛里，醒来先发一会儿呆。'],
+  '好奇心': ['谁在河边弄出水声，它一定要过去看一眼。', '对风车着迷，能站在下面仰头看很久。', '闻到新的草味会绕着圈研究半天。'],
+  '小活泼': ['草尖一晃就追过去，常常自己吓自己一跳。', '喜欢绕着同伴跑小圈，跑累了就地躺下。', '看见蝴蝶就踮着脚追，从没追上过。'],
+  '慢热派': ['远远看着大家，等有人靠近才慢慢挪一步。', '熟了以后会悄悄把头靠在你的手心上。', '不爱说话，但记得每一只小羊的位置。'],
+};
+const LIKES = {
+  '慢悠悠': ['晒背', '啃带露水的草尖', '靠着树打盹', '被慢慢梳毛'],
+  '好奇心': ['盯着风车发呆', '闻野花', '研究河里的鱼', '跟着蝴蝶走'],
+  '小活泼': ['原地小跳', '追蝴蝶', '和同伴赛跑', '被摸摸头'],
+  '慢热派': ['安静地看远处', '躲在树影里', '听水流声', '被轻轻靠近'],
+};
+const PLACES = {
+  '慢悠悠': ['牧场中央的草地', '最大的那棵圆冠树下', '晒得最暖的草坡'],
+  '好奇心': ['河边芦苇旁', '小路上来回走', '风车脚下'],
+  '小活泼': ['野花最密的那片坡', '栅栏边上', '木牌旁边'],
+  '慢热派': ['河对岸的安静草滩', '树影里', '牧场边缘'],
+};
+
+/* ---------- 绒毛几何（三种变体共享） ---------- */
+function makeFluffGeometry(seed) {
+  const R = mulberry32(seed);
+  const core = new THREE.SphereGeometry(0.36, 12, 9);
+  const parts = [{ geo: core, matrix: new THREE.Matrix4().makeScale(1.06, 0.86, 1.35).multiply(new THREE.Matrix4().makeTranslation(0, 0.02, 0)), color: [0.96, 0.96, 0.96] }];
+  const ico = new THREE.IcosahedronGeometry(1, 1);
+  const N = 40;
+  for (let i = 0; i < N; i++) {
+    // 球面均匀采样
+    const u = R(), v = R();
+    const th = u * TAU;
+    const ph = Math.acos(2 * v - 1);
+    let nx = Math.sin(ph) * Math.cos(th);
+    let ny = Math.cos(ph);
+    let nz = Math.sin(ph) * Math.sin(th);
+    // 底部压平：腹部少一些
+    if (ny < -0.55) ny *= 0.55;
+    const rx = 0.42, ry = 0.3, rz = 0.54;
+    const px = nx * rx * 1.02 + (R() - 0.5) * 0.05;
+    const py = ny * ry * 1.02 + 0.02;
+    const pz = nz * rz * 1.02 + (R() - 0.5) * 0.05;
+    const s = (0.1 + R() * 0.075) * (0.9 + Math.abs(ny) * 0.3);
+    const b = 0.9 + R() * 0.22 - (ny < -0.2 ? 0.1 : 0);
+    parts.push({
+      geo: ico,
+      matrix: new THREE.Matrix4().makeTranslation(px, py, pz)
+        .multiply(new THREE.Matrix4().makeScale(s, s * (0.85 + R() * 0.3), s)),
+      color: [b, b, b * 1.02],
+    });
+  }
+  // 屁股和头顶多加几簇
+  parts.push({ geo: ico, matrix: new THREE.Matrix4().makeTranslation(0, 0.12, -0.5).multiply(new THREE.Matrix4().makeScale(0.2, 0.18, 0.14)), color: [1.02, 1.02, 1.02] });
+  parts.push({ geo: ico, matrix: new THREE.Matrix4().makeTranslation(0, 0.29, 0.3).multiply(new THREE.Matrix4().makeScale(0.17, 0.15, 0.14)), color: [1.04, 1.04, 1.04] });
+  return mergeParts(parts);
+}
+const FLUFF_GEOS = [makeFluffGeometry(11), makeFluffGeometry(37), makeFluffGeometry(91)];
+
+const woolMatCache = new Map();
+function woolMat(hex) {
+  if (!woolMatCache.has(hex)) {
+    woolMatCache.set(hex, new THREE.MeshToonMaterial({ color: hex, gradientMap: GRAD, vertexColors: true }));
+  }
+  return woolMatCache.get(hex);
+}
+const woolPlainCache = new Map();
+function woolPlain(hex) {
+  if (!woolPlainCache.has(hex)) {
+    woolPlainCache.set(hex, new THREE.MeshToonMaterial({ color: hex, gradientMap: GRAD_SOFT }));
+  }
+  return woolPlainCache.get(hex);
+}
+const DARK_MAT = new THREE.MeshToonMaterial({ color: 0x6c5748, gradientMap: GRAD_SOFT });
+const MUZ_MAT = new THREE.MeshToonMaterial({ color: 0x8f7761, gradientMap: GRAD_SOFT });
+const NOSE_MAT = new THREE.MeshToonMaterial({ color: 0x4a3b30, gradientMap: GRAD_SOFT });
+const DARKER_MAT = new THREE.MeshToonMaterial({ color: 0x4e3d31, gradientMap: GRAD_SOFT });
+const HOOF_MAT = new THREE.MeshToonMaterial({ color: 0x5c4a3c, gradientMap: GRAD_SOFT });
+const EYE_MAT = new THREE.MeshBasicMaterial({ color: 0x2a2320 });
+const GLINT_MAT = new THREE.MeshBasicMaterial({ color: 0xfffdf2 });
+
+const HEAD_GEO = new THREE.SphereGeometry(0.18, 12, 10);
+const EAR_GEO = new THREE.SphereGeometry(0.12, 8, 6);
+const LEG_GEO = new THREE.CylinderGeometry(0.045, 0.055, 0.4, 6);
+const HOOF_GEO = new THREE.SphereGeometry(0.052, 7, 5);
+const EYE_GEO = new THREE.SphereGeometry(0.045, 8, 6);
+const GLINT_GEO = new THREE.SphereGeometry(0.017, 5, 4);
+const CURL_GEO = new THREE.IcosahedronGeometry(1, 1);
+
+function buildAccessory(kind, woolHex) {
+  const g = new THREE.Group();
+  if (!kind || kind === 'none') return g;
+  const straw = 0xd9b979, strawDark = 0xba9656, band = 0xb4705e;
+  if (kind === 'straw') {
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.355, 0.026, 16), toonMat(straw));
+    brim.position.y = 0.175;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.215, 0.17, 14), toonMat(straw));
+    crown.position.y = 0.265;
+    crown.rotation.z = 0.02;
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(0.212, 0.022, 5, 16), toonMat(band));
+    rib.rotation.x = Math.PI / 2;
+    rib.position.y = 0.215;
+    g.add(brim, crown, rib);
+    brim.rotation.z = 0.06; brim.rotation.x = -0.05;
+    g.rotation.z = 0.08; g.rotation.x = -0.12;
+  } else if (kind === 'knit') {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.232, 12, 7, 0, TAU, 0, Math.PI / 2), toonMat(0xcf8f7a));
+    cap.position.y = 0.155;
+    cap.scale.set(1, 1.05, 1);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.238, 0.245, 0.085, 14), toonMat(0xbe7f6c));
+    brim.position.y = 0.155;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.072, 9, 7), toonMat(0xf2e2ce));
+    pom.position.y = 0.375;
+    g.add(cap, brim, pom);
+    g.rotation.z = 0.09; g.rotation.x = -0.18;
+  } else if (kind === 'flower') {
+    const R = mulberry32(66);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + 0.2;
+      const fl = new THREE.Group();
+      const cc = [0xf7e4ea, 0xf3d98f, 0xffffff, 0xe9c0d0][i % 4];
+      for (let k = 0; k < 5; k++) {
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), toonMat(cc));
+        const ka = (k / 5) * TAU;
+        p.position.set(Math.cos(ka) * 0.032, 0, Math.sin(ka) * 0.032);
+        p.scale.set(1, 0.55, 1);
+        fl.add(p);
+      }
+      const ctr = new THREE.Mesh(new THREE.SphereGeometry(0.018, 5, 4), toonMat(0xe0b25c));
+      fl.add(ctr);
+      fl.position.set(Math.cos(a) * 0.205, 0.2 + R() * 0.02, Math.sin(a) * 0.205);
+      fl.rotation.y = a;
+      g.add(fl);
+      // 叶子
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.028, 5, 4), toonMat(0x86a860));
+      leaf.position.set(Math.cos(a) * 0.235, 0.17, Math.sin(a) * 0.235);
+      leaf.scale.set(1.5, 0.5, 0.9);
+      leaf.rotation.y = a;
+      g.add(leaf);
+    }
+    g.rotation.z = 0.06; g.rotation.x = -0.1;
+  } else if (kind === 'party') {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.185, 0.36, 12), toonMat(0x8ea9c8));
+    cone.position.y = 0.32;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), toonMat(0xf0c14f));
+    pom.position.y = 0.51;
+    const dot1 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), toonMat(0xf2e3c6));
+    dot1.position.set(0.07, 0.28, 0.1);
+    const dot2 = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), toonMat(0xe9a9a2));
+    dot2.position.set(-0.05, 0.2, -0.12);
+    g.add(cone, pom, dot1, dot2);
+    g.rotation.z = 0.12; g.rotation.x = -0.22;
+  } else if (kind === 'beret') {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 8), toonMat(0x7d6a8c));
+    cap.scale.set(1, 0.5, 1);
+    cap.position.y = 0.2;
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.25, 0.05, 14), toonMat(0x6b5a7a));
+    brim.position.y = 0.17;
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 5), toonMat(0x6b5a7a));
+    knob.position.y = 0.31;
+    g.add(cap, brim, knob);
+    g.rotation.z = -0.16; g.rotation.x = -0.14;
+  }
+  return g;
+}
+
+function buildScarf(woolHex) {
+  const g = new THREE.Group();
+  const col = woolHex > 0xcccccc ? 0xc47d72 : 0xb8635a;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.062, 6, 16), toonMat(0xd08a7c));
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = -0.02;
+  ring.scale.set(1, 1, 0.85);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 0.05), toonMat(0xc47d72));
+  tail.position.set(0.1, -0.16, 0.17);
+  tail.rotation.z = -0.22;
+  g.add(ring, tail);
+  g.userData.tail = tail;
+  return g;
+}
+function buildBell() {
+  const g = new THREE.Group();
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.02, 5, 14), toonMat(0x9d6b52));
+  strap.rotation.x = Math.PI / 2;
+  strap.position.y = 0.0;
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), toonMat(0xe0b354));
+  b.position.set(0, -0.075, 0.23);
+  b.scale.set(1, 1.05, 1);
+  const clap = new THREE.Mesh(new THREE.SphereGeometry(0.018, 5, 4), toonMat(0x9a7a2e));
+  clap.position.set(0, -0.12, 0.23);
+  g.add(strap, b, clap);
+  g.userData.bell = b;
+  return g;
+}
+
+/* ---------- 建一只羊 ---------- */
+function createSheepBody(woolHex, variant) {
+  const root = new THREE.Group();
+  const tilt = new THREE.Group();
+  root.add(tilt);
+
+  const body = new THREE.Mesh(FLUFF_GEOS[variant], woolMat(woolHex));
+  body.position.y = 0.66;
+  body.castShadow = false;
+  tilt.add(body);
+
+  const neck = new THREE.Mesh(CURL_GEO, woolPlain(woolHex));
+  neck.scale.set(0.2, 0.19, 0.18);
+  neck.position.set(0, 0.8, 0.3);
+  tilt.add(neck);
+
+  const head = new THREE.Group();
+  head.position.set(0, 0.95, 0.46);
+  tilt.add(head);
+
+  // 脸颊一周的绒毛，把深色小脸框住
+  const ruff = new THREE.Group();
+  [[0, -0.1, 0.08, 0.1], [-0.12, -0.06, 0.06, 0.095], [0.12, -0.06, 0.06, 0.095], [-0.13, 0.06, 0.0, 0.09], [0.13, 0.06, 0.0, 0.09], [0, 0.12, 0.02, 0.095]].forEach(([x, y, z, s]) => {
+    const b = new THREE.Mesh(CURL_GEO, woolPlain(woolHex));
+    b.scale.set(s * 1.1, s * 0.9, s);
+    b.position.set(x, y, z);
+    ruff.add(b);
+  });
+  head.add(ruff);
+
+  const face = new THREE.Mesh(HEAD_GEO, DARK_MAT);
+  face.scale.set(1, 0.95, 1.05);
+  face.position.set(0, 0, 0.09);
+  head.add(face);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 6), MUZ_MAT);
+  muzzle.position.set(0, -0.052, 0.285);
+  muzzle.scale.set(1.3, 0.85, 0.72);
+  head.add(muzzle);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), NOSE_MAT);
+  nose.position.set(0, -0.018, 0.338);
+  nose.scale.set(1.3, 0.8, 0.6);
+  head.add(nose);
+
+  const eyes = [];
+  [-1, 1].forEach((s) => {
+    const e = new THREE.Mesh(EYE_GEO, EYE_MAT);
+    e.position.set(s * 0.072, 0.038, 0.252);
+    e.scale.set(1, 1.2, 0.95);
+    head.add(e);
+    const gl = new THREE.Mesh(GLINT_GEO, GLINT_MAT);
+    gl.position.set(s * 0.062, 0.064, 0.292);
+    head.add(gl);
+    eyes.push(e);
+  });
+
+  const ears = [];
+  [-1, 1].forEach((s) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.148, -0.005, 0.025);
+    pivot.rotation.z = s * 0.4;
+    const ear = new THREE.Mesh(EAR_GEO, DARK_MAT);
+    ear.scale.set(1.05, 0.38, 0.62);
+    ear.position.set(s * 0.065, 0.0, 0);
+    ear.rotation.y = s * 0.1;
+    pivot.add(ear);
+    head.add(pivot);
+    ears.push(pivot);
+  });
+
+  // 后脑的绒毛（从背后看也是毛茸茸的）
+  const cap = new THREE.Group();
+  [[0.0, 0.09, -0.12, 0.125], [-0.1, 0.04, -0.11, 0.1], [0.1, 0.04, -0.11, 0.1], [0.0, -0.01, -0.17, 0.095], [-0.04, 0.13, -0.07, 0.095], [0.045, 0.12, -0.08, 0.09]].forEach(([x, y, z, s]) => {
+    const b = new THREE.Mesh(CURL_GEO, woolPlain(woolHex));
+    b.scale.set(s, s * 0.92, s * 0.95);
+    b.position.set(x, y, z);
+    cap.add(b);
+  });
+  head.add(cap);
+
+  // 额前卷毛
+  const curls = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const c = new THREE.Mesh(CURL_GEO, woolPlain(woolHex));
+    const s = 0.072 + Math.random() * 0.028;
+    c.scale.setScalar(s);
+    c.position.set((i - 1) * 0.065, 0.135 + (i === 1 ? 0.026 : 0), 0.1 - Math.abs(i - 1) * 0.02);
+    curls.add(c);
+  }
+  const crown = new THREE.Mesh(CURL_GEO, woolPlain(woolHex));
+  crown.scale.set(0.115, 0.09, 0.125);
+  crown.position.set(0, 0.125, -0.03);
+  curls.add(crown);
+  head.add(curls);
+
+  // 腿
+  const legs = [];
+  [[-0.19, 0.3], [0.19, 0.3], [-0.19, -0.3], [0.19, -0.3]].forEach(([lx, lz], i) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(lx, 0.52, lz);
+    const leg = new THREE.Mesh(LEG_GEO, DARK_MAT);
+    leg.position.y = -0.2;
+    const hoof = new THREE.Mesh(HOOF_GEO, HOOF_MAT);
+    hoof.position.y = -0.4;
+    hoof.scale.set(1.1, 0.72, 1.15);
+    pivot.add(leg, hoof);
+    tilt.add(pivot);
+    legs.push(pivot);
+  });
+
+  // 尾巴
+  const tail = new THREE.Mesh(ICO_LOW, woolPlain(woolHex));
+  tail.scale.setScalar(0.11);
+  tail.position.set(0, 0.6, -0.55);
+  tilt.add(tail);
+
+  return { root, tilt, body, head, face, muzzle, eyes, ears, curls, legs, tail };
+}
+const ICO_LOW = new THREE.IcosahedronGeometry(1, 0);
+
+function buildSheepVisual(sheep) {
+  const v = createSheepBody(sheep.woolHex, sheep.variant);
+  sheep.root = v.root;
+  sheep.tilt = v.tilt;
+  sheep.bodyMesh = v.body;
+  sheep.head = v.head;
+  sheep.face = v.face;
+  sheep.muzzleMesh = v.muzzle;
+  sheep.eyes = v.eyes;
+  sheep.ears = v.ears;
+  sheep.curls = v.curls;
+  sheep.legs = v.legs;
+  sheep.tail = v.tail;
+
+  // 头部悬挂组（装备、晃动）
+  const accSway = new THREE.Group();
+  sheep.head.add(accSway);
+  sheep.accSway = accSway;
+  sheep.accHolder = new THREE.Group();
+  accSway.add(sheep.accHolder);
+
+  // 围巾 / 铃铛挂身体
+  const neck = new THREE.Group();
+  neck.position.set(0, 0.62, 0.24);
+  sheep.tilt.add(neck);
+  sheep.neck = neck;
+
+  sheep.shadow = makeBlobShadow(1.5, 0.4);
+  sheep.root.add(sheep.shadow);
+
+  // 拾取用包围球
+  const pick = new THREE.Mesh(new THREE.SphereGeometry(0.92, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+  pick.position.y = 0.5;
+  pick.scale.set(1.05, 0.95, 1.15);
+  pick.userData.sheep = sheep;
+  sheep.root.add(pick);
+  sheep.pick = pick;
+
+  sheep.selectionRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.78, 0.055, 5, 28),
+    new THREE.MeshBasicMaterial({ color: 0xc0aee0, transparent: true, opacity: 0.85, depthWrite: false })
+  );
+  sheep.selectionRing.rotation.x = -Math.PI / 2;
+  sheep.selectionRing.position.y = 0.04;
+  sheep.selectionRing.visible = false;
+  sheep.selectionRing.renderOrder = 3;
+  sheep.root.add(sheep.selectionRing);
+
+  applyOutfit(sheep);
+  return sheep.root;
+}
+
+function applyOutfit(sheep) {
+  // 毛色
+  sheep.bodyMesh.material = woolMat(sheep.woolHex);
+  sheep.tail.material = woolPlain(sheep.woolHex);
+  sheep.curls.children.forEach((c) => (c.material = woolPlain(sheep.woolHex)));
+  // 配饰
+  sheep.accHolder.clear();
+  if (sheep.acc !== 'scarf' && sheep.acc !== 'bell') {
+    const a = buildAccessory(sheep.acc, sheep.woolHex);
+    sheep.accHolder.add(a);
+    sheep.accObj = a;
+  } else {
+    sheep.accObj = null;
+  }
+  // 颈部
+  sheep.neck.clear();
+  if (sheep.acc === 'scarf') {
+    const s = buildScarf(sheep.woolHex);
+    s.position.set(0, 0, 0);
+    sheep.neck.add(s);
+    sheep.accObj = s;
+  } else if (sheep.acc === 'bell') {
+    const b = buildBell();
+    b.position.set(0, 0, 0);
+    sheep.neck.add(b);
+    sheep.accObj = b;
+  }
+}
+
+/* ---------- 羊的数据与行为 ---------- */
+const sheepList = [];
+let sheepSerial = 0;
+const MAX_SHEEP = 80;
+
+function todayISO() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function fmtDate(iso) {
+  const parts = String(iso).split('-');
+  return parts[0] + ' 年 ' + Number(parts[1]) + ' 月 ' + Number(parts[2]) + ' 日';
+}
+
+function makeSheepData(over) {
+  const o = over || {};
+  const pers = o.pers || '慢悠悠';
+  const woolKey = o.wool || 'cream';
+  return {
+    no: o.no || (++sheepSerial),
+    name: o.name || pick(NAMES),
+    wool: woolKey,
+    acc: o.acc !== undefined ? o.acc : 'none',
+    pers: pers,
+    story: o.story || pick(STORIES[pers]),
+    likes: o.likes || pick(LIKES[pers]).concat('、').concat(pick(LIKES[pers])),
+    place: o.place || pick(PLACES[pers]),
+    date: o.date || todayISO(),
+    x: o.x !== undefined ? o.x : 0,
+    z: o.z !== undefined ? o.z : 0,
+    angle: o.angle !== undefined ? o.angle : rand(0, TAU),
+    variant: o.variant !== undefined ? o.variant : randi(0, 2),
+  };
+}
+
+function createSheep(over, opts) {
+  const data = makeSheepData(over);
+  const sheep = Object.assign({}, data);
+  sheep.no = data.no;
+  sheep.id = 'NO.' + String(data.no).padStart(2, '0');
+  sheep.woolHex = (WOOL_BY_KEY[data.wool] || WOOL[0]).hex;
+  sheep.variant = data.variant;
+
+  sheep.phase = rand(0, 10);
+  sheep.t = 0;
+  sheep.state = 'idle';
+  sheep.stateT = 0;
+  sheep.stateDur = rand(2, 5);
+  sheep.walkTarget = null;
+  sheep.walkSpeed = 1;
+  sheep.speedScale = 1;
+  sheep.moving = false;
+  sheep.legPhase = 0;
+  sheep.blink = 0;
+  sheep.blinkTimer = rand(1, 5);
+  sheep.earTimer = rand(2, 8);
+  sheep.headTarget = new THREE.Vector2(0, 0);
+  sheep.headNow = new THREE.Vector2(0, 0);
+  sheep.jaw = 0;
+  sheep.jawT = 0;
+  sheep.hopY = 0;
+  sheep.hopV = 0;
+  sheep.squash = 0;
+  sheep.held = false;
+  sheep.holdY = 0;
+  sheep.swayX = 0; sheep.swayVX = 0;
+  sheep.swayZ = 0; sheep.swayVZ = 0;
+  sheep.accSwing = 0; sheep.accSwingV = 0;
+  sheep.prevX = data.x; sheep.prevZ = data.z;
+  sheep.velX = 0; sheep.velZ = 0;
+  sheep.holdTarget = new THREE.Vector3(data.x, 0, data.z);
+  sheep.curHoldVel = new THREE.Vector2();
+  sheep.earFlick = 0;
+  sheep.lookAt = null;
+  sheep.lookTimer = 0;
+  sheep.grow = 1;
+  sheep.jump = null;
+  sheep.waiting = 0;
+  sheep.patience = 0;
+  sheep.freeMode = true;
+  sheep.wasHeld = false;
+  sheep.stateName = 'idle';
+
+  buildSheepVisual(sheep);
+  sheep.root.position.set(data.x, terrainH(data.x, data.z), data.z);
+  sheep.root.rotation.y = data.angle;
+  scene.add(sheep.root);
+  sheepList.push(sheep);
+  return sheep;
+}
+
+/* 安全区域判定 */
+function nearTree(x, z, pad) {
+  for (let i = 0; i < treePositions.length; i++) {
+    const d = Math.hypot(x - treePositions[i].x, z - treePositions[i].z);
+    if (d < pad) return true;
+  }
+  return false;
+}
+function walkable(x, z, pad) {
+  pad = pad === undefined ? 1.1 : pad;
+  if (!insideMeadow(x, z, pad)) return false;
+  if (isWater(x, z, 0.45)) return false;
+  if (nearTree(x, z, 0.95)) return false;
+  if (Math.abs(x - 4.1) < 1.4 && Math.abs(z - 16.4) < 0.9) return false;
+  if (z < -12.6 && x > 10.0 && x < 17.2) return false; // 栅栏
+  if (Math.hypot(x - 15.4, z + 11.0) < 1.0) return false; // 风车
+  return true;
+}
+function jumpSafe(x, z) {
+  if (!insideMeadow(x, z, 1.6)) return 'edge';
+  if (isWater(x, z, 0.2)) return 'water';
+  if (nearTree(x, z, 1.1)) return 'tree';
+  if (Math.hypot(x - 15.4, z + 11.0) < 1.3) return 'tree';
+  for (let i = 0; i < sheepList.length; i++) {
+    const s = sheepList[i];
+    if (Math.hypot(x - s.root.position.x, z - s.root.position.z) < 0.9) return 'crowd';
+  }
+  return null;
+}
+function findSafeNear(x, z, forHeld) {
+  const step = 0.6;
+  for (let r = 0; r < 14; r += step) {
+    const n = Math.max(6, Math.floor(TAU * r / step));
+    const off = rand(0, TAU);
+    for (let i = 0; i < n; i++) {
+      const a = off + (i / n) * TAU;
+      const xx = x + Math.cos(a) * r, zz = z + Math.sin(a) * r;
+      if (!insideMeadow(xx, zz, 1.4)) continue;
+      if (isWater(xx, zz, 0.55)) continue;
+      if (nearTree(xx, zz, 1.1)) continue;
+      let crowded = false;
+      for (let k = 0; k < sheepList.length; k++) {
+        const s = sheepList[k];
+        if (s === forHeld) continue;
+        if (Math.hypot(xx - s.root.position.x, zz - s.root.position.z) < 0.8) { crowded = true; break; }
+      }
+      if (crowded) continue;
+      return { x: xx, z: zz };
+    }
+  }
+  return { x: 2, z: 2 };
+}
+
+/* 行为 */
+function setSheepState(s, state) {
+  s.state = state;
+  s.stateT = 0;
+  switch (state) {
+    case 'idle': s.stateDur = rand(2.5, 6.5); break;
+    case 'graze': s.stateDur = rand(4, 9); break;
+    case 'walk': s.stateDur = rand(4, 9); break;
+    case 'shake': s.stateDur = 1.1; break;
+    case 'hop': s.stateDur = 0.85; break;
+    case 'sleep': s.stateDur = rand(6, 12); break;
+    default: s.stateDur = 3;
+  }
+}
+function thinkFree(s) {
+  const p = PERS[s.pers] || PERS['慢悠悠'];
+  const r = Math.random();
+  let acc = 0;
+  if ((acc += p.grazeChance) > r) { setSheepState(s, 'graze'); return; }
+  if ((acc += p.walkChance) > r) {
+    // 找附近目标
+    let best = null;
+    for (let i = 0; i < 14; i++) {
+      const a = rand(0, TAU), d = rand(1.5, 7);
+      const x = s.root.position.x + Math.cos(a) * d;
+      const z = s.root.position.z + Math.sin(a) * d;
+      if (walkable(x, z)) {
+        if (isWater(x, z, 1.2) !== isWater(s.root.position.x, s.root.position.z, 1.2)) continue;
+        best = { x, z }; break;
+      }
+    }
+    if (best) { s.walkTarget = best; setSheepState(s, 'walk'); }
+    else setSheepState(s, 'idle');
+    return;
+  }
+  if ((acc += p.hopChance) > r) { setSheepState(s, 'hop'); return; }
+  if ((acc += 0.12) > r) { setSheepState(s, 'shake'); return; }
+  setSheepState(s, 'idle');
+}
+
+const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+
+function updateSheep(s, dt, now) {
+  s.t += dt;
+  const p = PERS[s.pers] || PERS['慢悠悠'];
+  s.stateT += dt;
+
+  /* ---- 眨眼 ---- */
+  s.blinkTimer -= dt;
+  if (s.blinkTimer <= 0) {
+    s.blinkTimer = rand(2.5, 6.5);
+    s.blink = 0.0001;
+  }
+  if (s.blink > 0) {
+    s.blink += dt * 7.5;
+    if (s.blink >= Math.PI) s.blink = 0;
+  }
+  const blinkK = s.blink > 0 ? 1 - Math.sin(s.blink) * 0.92 : 1;
+  s.eyes[0].scale.y = 1.15 * Math.max(0.08, blinkK);
+  s.eyes[1].scale.y = 1.15 * Math.max(0.08, blinkK);
+
+  /* ---- 耳朵 ---- */
+  s.earTimer -= dt;
+  let earTarget = 0;
+  if (s.earTimer <= 0) {
+    s.earTimer = rand(2.5, 7);
+    s.earFlick = 1;
+  }
+  if (s.earFlick > 0) {
+    s.earFlick -= dt * 3.2;
+    earTarget = Math.sin(s.earFlick * Math.PI * 3) * 0.35 * Math.max(0, s.earFlick);
+  }
+  s.ears[0].rotation.z = damp(s.ears[0].rotation.z, 0.22 + earTarget, 8, dt);
+  s.ears[1].rotation.z = damp(s.ears[1].rotation.z, -0.22 - earTarget, 8, dt);
+
+  /* ---- 呼吸 ---- */
+  const breathe = Math.sin(s.t * 1.45 + s.phase) * 0.022;
+
+  /* ---- 状态目标 ---- */
+  let headPitchT = 0, headYawT = 0, headTiltT = 0, jawT = 0, bodyYT = 0;
+  let walking = false;
+
+  if (s.held) {
+    headPitchT = 0.45;
+    headYawT = 0;
+    headTiltT = 0.12;
+    s.legs.forEach((l, i) => {
+      l.rotation.x = damp(l.rotation.x, (i < 2 ? -0.5 : 0.62), 6, dt);
+    });
+  } else {
+    if (s.stateT > s.stateDur && s.state !== 'jump') {
+      if (s.freeMode) thinkFree(s); else { setSheepState(s, 'idle'); s.freeMode = true; }
+    }
+    switch (s.state) {
+      case 'idle': {
+        headPitchT = -0.06 + Math.sin(s.t * 0.5 + s.phase) * 0.03;
+        // 偶尔转头看别处
+        if (Math.sin(s.t * 0.23 + s.phase * 2) > 0.93) headYawT = Math.sin(s.t * 0.7) * 0.5;
+        headTiltT = Math.sin(s.t * 0.4 + s.phase) * 0.06;
+        break;
+      }
+      case 'graze': {
+        headPitchT = 0.86;
+        jawT = (Math.sin(s.t * 6.5) + 1) * 0.5;
+        // 吃一会儿挪一小步
+        if (Math.sin(s.t * 0.35) > 0.985) {
+          const a = rand(0, TAU);
+          const nx = s.root.position.x + Math.cos(a) * 0.5;
+          const nz = s.root.position.z + Math.sin(a) * 0.5;
+          if (walkable(nx, nz, 0.9)) { s.root.position.x = damp(s.root.position.x, nx, 2, dt); s.root.position.z = damp(s.root.position.z, nz, 2, dt); }
+        }
+        break;
+      }
+      case 'walk': {
+        walking = true;
+        headPitchT = 0.24;
+        break;
+      }
+      case 'hop': {
+        const k = Math.min(1, s.stateT / s.stateDur);
+        bodyYT = Math.sin(k * Math.PI) * 0.45;
+        headPitchT = -0.3;
+        break;
+      }
+      case 'shake': {
+        const k = Math.min(1, s.stateT / s.stateDur);
+        s.tilt.rotation.z = Math.sin(k * Math.PI * 9) * 0.16 * (1 - k);
+        s.bodyMesh.rotation.y = Math.sin(k * Math.PI * 7) * 0.25 * (1 - k);
+        headPitchT = -0.1;
+        break;
+      }
+      case 'jump': {
+        const j = s.jump;
+        if (j) {
+          j.t += dt;
+          const k = clamp(j.t / j.dur, 0, 1);
+          const e = lerp(k, smoothstep(k), 0.6);
+          s.root.position.x = lerp(j.x0, j.x1, e);
+          s.root.position.z = lerp(j.z0, j.z1, e);
+          s.hopY = Math.sin(k * Math.PI) * j.height;
+          headPitchT = k < 0.2 ? -0.35 : k > 0.8 ? 0.25 : -0.1;
+          if (k < 0.16) s.squash = -0.16;
+          else if (k > 0.86) s.squash = 0.2 * Math.sin((k - 0.86) / 0.14 * Math.PI);
+          else s.squash = 0;
+          s.legs.forEach((l, i) => {
+            const tuck = k > 0.16 && k < 0.86 ? 0.85 : (k < 0.16 ? 0.3 : -0.35);
+            l.rotation.x = damp(l.rotation.x, tuck + (i % 2 ? 0.1 : -0.1), 9, dt);
+          });
+          if (j.t >= j.dur) {
+            s.jump = null;
+            s.hopY = 0;
+            s.state = 'idle';
+            s.stateT = 0;
+            s.stateDur = 2.4;
+            s.freeMode = true;
+            s.squash = 0.22;
+          }
+        }
+        break;
+      }
+    }
+    if (!s.held && s.state !== 'jump') {
+      s.legs.forEach((l, i) => {
+        if (walking) {
+          const ph = s.legPhase + (i === 0 || i === 3 ? 0 : Math.PI);
+          l.rotation.x = Math.sin(ph) * 0.55;
+        } else {
+          l.rotation.x = damp(l.rotation.x, Math.sin(s.t * 0.6 + i) * 0.02 + (s.state === 'graze' ? 0.03 : 0), 6, dt);
+        }
+      });
+    }
+  }
+
+  /* ---- 被同伴吸引的目光 ---- */
+  if (s.lookAt) {
+    const dx = s.lookAt.x - s.root.position.x, dz = s.lookAt.z - s.root.position.z;
+    let ang = Math.atan2(dx, dz) - s.root.rotation.y;
+    while (ang > Math.PI) ang -= TAU;
+    while (ang < -Math.PI) ang += TAU;
+    headYawT = clamp(ang, -0.85, 0.85);
+    headPitchT = -0.16;
+    s.lookTimer -= dt;
+    if (s.lookTimer <= 0) s.lookAt = null;
+  }
+
+  /* ---- 走路推进 ---- */
+  if (walking && s.walkTarget) {
+    const dx = s.walkTarget.x - s.root.position.x;
+    const dz = s.walkTarget.z - s.root.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.35) {
+      s.walkTarget = null;
+      s.freeMode = true;
+      setSheepState(s, 'idle');
+      walking = false;
+    } else {
+      const desired = Math.atan2(dx, dz);
+      let diff = desired - s.root.rotation.y;
+      while (diff > Math.PI) diff -= TAU;
+      while (diff < -Math.PI) diff += TAU;
+      const turn = p.turn * dt;
+      s.root.rotation.y += clamp(diff, -turn, turn);
+      // 遇到同伴等一等
+      let blocked = false;
+      for (let i = 0; i < sheepList.length; i++) {
+        const o = sheepList[i];
+        if (o === s) continue;
+        const od = Math.hypot(s.root.position.x - o.root.position.x, s.root.position.z - o.root.position.z);
+        if (od < 1.0) {
+          // 谁在前方
+          const tx = (o.root.position.x - s.root.position.x) / (od || 1);
+          const tz = (o.root.position.z - s.root.position.z) / (od || 1);
+          if (tx * Math.sin(s.root.rotation.y) + tz * Math.cos(s.root.rotation.y) > 0.3) { blocked = true; break; }
+        }
+      }
+      if (s.waiting > 0) {
+        s.waiting -= dt;
+      } else if (blocked) {
+        s.waiting = 0.35;
+      } else {
+        const sp = p.speed * s.speedScale * (dist > 2 ? 1 : 0.7);
+        const step = sp * dt;
+        let nx = s.root.position.x + Math.sin(s.root.rotation.y) * step;
+        let nz = s.root.position.z + Math.cos(s.root.rotation.y) * step;
+        // 绕树
+        for (let i = 0; i < treePositions.length; i++) {
+          const t = treePositions[i];
+          const dd = Math.hypot(nx - t.x, nz - t.z);
+          if (dd < 1.15) {
+            const ang = Math.atan2(nx - t.x, nz - t.z);
+            nx = t.x + Math.sin(ang) * 1.15;
+            nz = t.z + Math.cos(ang) * 1.15;
+          }
+        }
+        if (walkable(nx, nz, 0.7)) {
+          s.root.position.x = nx;
+          s.root.position.z = nz;
+          s.legPhase += step * 7.2;
+        } else {
+          s.walkTarget = null; s.freeMode = true; setSheepState(s, 'idle'); walking = false;
+        }
+      }
+    }
+  }
+  if (!walking) {
+    s.velX = damp(s.velX, 0, 6, dt);
+  } else {
+    s.velX = (s.root.position.x - s.prevX) / Math.max(dt, 1e-4);
+    s.velZ = (s.root.position.z - s.prevZ) / Math.max(dt, 1e-4);
+  }
+
+  /* ---- 姿态阻尼 ---- */
+  s.headNow.x = damp(s.headNow.x, headPitchT, 5.5, dt);
+  s.headNow.y = damp(s.headNow.y, headYawT, 4.5, dt);
+  s.head.rotation.x = s.headNow.x;
+  s.head.rotation.y = s.headNow.y;
+  s.head.rotation.z = damp(s.head.rotation.z, headTiltT, 4, dt) + s.accSwing;
+  s.jaw = damp(s.jaw, jawT, 9, dt);
+  if (s.muzzleMesh) {
+    s.muzzleMesh.position.y = -0.05 - s.jaw * 0.018;
+    s.muzzleMesh.scale.y = 0.8 + s.jaw * 0.07;
+  }
+
+  /* ---- 身体呼吸 / 压低 ---- */
+  const sq = s.squash;
+  s.bodyMesh.scale.set(1 + breathe * 0.5 + sq * 0.5, 1 + breathe - sq * 1.4, 1 + breathe * 0.7 + sq * 0.4);
+  s.bodyMesh.position.y = 0.55 - sq * 0.1;
+  s.curls.scale.setScalar(1 + breathe * 0.6);
+
+  /* ---- 位置：地面高度 / 抱起 / 跳跃 ---- */
+  if (s.held && s.holdTarget) {
+    const hdx = s.holdTarget.x - s.root.position.x;
+    const hdz = s.holdTarget.z - s.root.position.z;
+    s.curHoldVel.set(hdx * 4.5, hdz * 4.5);
+    s.root.position.x = damp(s.root.position.x, s.holdTarget.x, 7.5, dt);
+    s.root.position.z = damp(s.root.position.z, s.holdTarget.z, 7.5, dt);
+  }
+  const gy = terrainH(s.root.position.x, s.root.position.z);
+  let targetY = gy;
+  if (s.held) targetY = gy + s.holdY;
+  targetY += s.hopY + bodyYT;
+  if (s.held) {
+    s.root.position.y = damp(s.root.position.y, targetY, 9, dt);
+  } else {
+    s.root.position.y = damp(s.root.position.y, targetY, s.hopY > 0.01 || s.jump ? 30 : 13, dt);
+    if (s.falling && s.root.position.y - gy < 0.08) {
+      s.falling = false;
+      s.squash = 0.26;
+    }
+  }
+
+  /* ---- 四蹄贴着坡面 ---- */
+  if (!s.held && s.state !== 'jump') {
+    const cy = Math.cos(s.root.rotation.y), sy = Math.sin(s.root.rotation.y);
+    for (let i = 0; i < s.legs.length; i++) {
+      const lx = i % 2 === 0 ? -0.19 : 0.19;
+      const lz = i < 2 ? 0.3 : -0.3;
+      const wx = s.root.position.x + lx * cy + lz * sy;
+      const wz = s.root.position.z - lx * sy + lz * cy;
+      const dh = clamp(terrainH(wx, wz) - gy, -0.16, 0.16);
+      s.legs[i].position.y = damp(s.legs[i].position.y, 0.52 + dh, 6, dt);
+    }
+  }
+
+  /* ---- 坡面倾斜 ---- */
+  const fwdX = Math.sin(s.root.rotation.y), fwdZ = Math.cos(s.root.rotation.y);
+  const rightX = Math.cos(s.root.rotation.y), rightZ = -Math.sin(s.root.rotation.y);
+  const hF = terrainH(s.root.position.x + fwdX * 0.36, s.root.position.z + fwdZ * 0.36);
+  const hB = terrainH(s.root.position.x - fwdX * 0.36, s.root.position.z - fwdZ * 0.36);
+  const hL = terrainH(s.root.position.x - rightX * 0.24, s.root.position.z - rightZ * 0.24);
+  const hR = terrainH(s.root.position.x + rightX * 0.24, s.root.position.z + rightZ * 0.24);
+  const pitchTarget = s.held || s.jump ? 0 : Math.atan2(hF - hB, 0.72) * 0.8;
+  const rollTarget = s.held || s.jump ? 0 : Math.atan2(hR - hL, 0.48) * 0.7;
+  s.tilt.rotation.x = damp(s.tilt.rotation.x, pitchTarget, 5, dt);
+  s.tilt.rotation.z = damp(s.tilt.rotation.z, rollTarget + s.swayX, 6, dt);
+
+  /* ---- 抱起时的弹簧摆 ---- */
+  if (s.held) {
+    const ax = clamp(-s.curHoldVel.x * 0.22, -0.5, 0.5);
+    const az = clamp(s.curHoldVel.z * 0.22, -0.5, 0.5);
+    s.swayVX += (ax - s.swayX) * 26 * dt - s.swayVX * 7 * dt;
+    s.swayX += s.swayVX * dt;
+    // 帽子的滞后弹簧
+    s.accSwingV += (-s.swayX * 1.1 - s.accSwing) * 14 * dt - s.accSwingV * 5.5 * dt;
+    s.accSwing += s.accSwingV * dt;
+  } else {
+    s.swayVX += (0 - s.swayX) * 20 * dt - s.swayVX * 8 * dt;
+    s.swayX += s.swayVX * dt;
+    s.accSwingV += (0 - s.accSwing) * 12 * dt - s.accSwingV * 6 * dt;
+    s.accSwing += s.accSwingV * dt;
+  }
+  s.accSway.rotation.z = s.accSwing * 1.6;
+  s.accSway.rotation.x = -s.swayX * 0.5;
+
+  /* ---- 影子 ---- */
+  const lift = s.root.position.y - gy;
+  s.shadow.position.y = gy - s.root.position.y + 0.03;
+  const k = clamp(1 - lift / 2.2, 0, 1);
+  s.shadow.material.opacity = 0.42 * k;
+  s.shadow.scale.setScalar(1 + lift * 0.16);
+  s.shadow.rotation.z = -s.root.rotation.y;
+
+  /* ---- 选中环 ---- */
+  if (s.selectionRing.visible) {
+    const pulse = 1 + Math.sin(now * 3.4) * 0.06;
+    s.selectionRing.scale.setScalar(pulse);
+    s.selectionRing.material.opacity = 0.6 + Math.sin(now * 3.4) * 0.2;
+    s.selectionRing.position.y = gy - s.root.position.y + 0.045;
+    s.selectionRing.rotation.z = now * 0.6;
+  }
+
+  s.prevX = s.root.position.x;
+  s.prevZ = s.root.position.z;
+
+  /* ---- 落地后压低的回弹 ---- */
+  if (s.state !== 'jump') s.squash = damp(s.squash, 0, 8, dt);
+
+  /* ---- 新生小羊的长大动画 ---- */
+  if (s.grow < 1) {
+    s.grow = Math.min(1, s.grow + dt / 0.85);
+    const k = s.grow;
+    s.root.scale.setScalar(Math.max(0.02, easeOutBack(k)) * 1.0);
+    if (s.grow >= 1) s.squash = 0.26;
+  }
+}
+
+/* ---- 跳跃 ---- */
+function startJump(s, x, z, opts) {
+  const dist = Math.hypot(x - s.root.position.x, z - s.root.position.z);
+  s.jump = {
+    t: 0, dur: clamp(0.62 + dist * 0.075, 0.7, 1.5),
+    x0: s.root.position.x, z0: s.root.position.z, x1: x, z1: z,
+    height: clamp(0.9 + dist * 0.12, 1.0, 2.6),
+  };
+  s.state = 'jump';
+  s.stateT = 0;
+  s.stateDur = s.jump.dur;
+  s.walkTarget = null;
+  s.hopY = 0;
+  const ang = Math.atan2(x - s.root.position.x, z - s.root.position.z);
+  s.root.rotation.y = ang;
+  // 附近的羊看一下
+  sheepList.forEach((o) => {
+    if (o === s) return;
+    const d = Math.hypot(o.root.position.x - x, o.root.position.z - z);
+    if (d < 3.4 && o.state !== 'held') {
+      o.state = 'idle'; o.stateT = 0; o.stateDur = 2.2; o.freeMode = false;
+      o.headNow.y = 0; o.headTarget.set(0, 0);
+      o.lookAt = new THREE.Vector3(x, terrainH(x, z) + 1, z);
+      o.lookTimer = 2.0;
+    }
+  });
+}
+/* =========================================================
+   12 · 相机控制 / 指针交互
+   ========================================================= */
+const CAM = {
+  yaw: 0.06, pitch: 0.60, dist: 54,
+  tyaw: 0.06, tpitch: 0.60, tdist: 54,
+  target: new THREE.Vector3(0.8, 0.5, 2.0),
+  ttarget: new THREE.Vector3(0.8, 0.5, 2.0),
+  follow: null,
+};
+function applyCamera(dt) {
+  CAM.yaw = damp(CAM.yaw, CAM.tyaw, 6, dt);
+  CAM.pitch = damp(CAM.pitch, CAM.tpitch, 6, dt);
+  CAM.dist = damp(CAM.dist, CAM.tdist, 5, dt);
+  if (CAM.follow) {
+    const s = CAM.follow;
+    CAM.ttarget.set(s.root.position.x, s.root.position.y + 0.72, s.root.position.z);
+  }
+  CAM.target.x = damp(CAM.target.x, CAM.ttarget.x, 5.5, dt);
+  CAM.target.y = damp(CAM.target.y, CAM.ttarget.y, 5.5, dt);
+  CAM.target.z = damp(CAM.target.z, CAM.ttarget.z, 5.5, dt);
+  const cp = Math.cos(CAM.pitch), sp = Math.sin(CAM.pitch);
+  camera.position.set(
+    CAM.target.x + CAM.dist * cp * Math.sin(CAM.yaw),
+    CAM.target.y + CAM.dist * sp,
+    CAM.target.z + CAM.dist * cp * Math.cos(CAM.yaw)
+  );
+  camera.lookAt(CAM.target);
+}
+function resizeCamera() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  // 竖屏时稍微拉远一点，保证牧场完整
+  camera.fov = w / h < 0.85 ? 52 : 42;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  inkCanvas.width = w * dpr2; inkCanvas.height = h * dpr2;
+  inkCtx.setTransform(dpr2, 0, 0, dpr2, 0, 0);
+}
+const dpr2 = Math.min(window.devicePixelRatio || 1, 2);
+window.addEventListener('resize', resizeCamera);
+
+/* =========================================================
+   13 · 特效粒子
+   ========================================================= */
+function makeSpriteTex(kind) {
+  const s = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const g = c.getContext('2d');
+  if (kind === 'dot') {
+    const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.5, 'rgba(255,255,255,0.85)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, s, s);
+  } else if (kind === 'heart') {
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.moveTo(32, 54);
+    g.bezierCurveTo(4, 34, 8, 12, 24, 14);
+    g.bezierCurveTo(30, 15, 32, 20, 32, 22);
+    g.bezierCurveTo(32, 20, 34, 15, 40, 14);
+    g.bezierCurveTo(56, 12, 60, 34, 32, 54);
+    g.fill();
+  } else if (kind === 'petal') {
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.ellipse(32, 32, 16, 28, 0.2, 0, TAU);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  return t;
+}
+const TEX_DOT = makeSpriteTex('dot');
+const TEX_HEART = makeSpriteTex('heart');
+const TEX_PETAL = makeSpriteTex('petal');
+
+const FX = {
+  pool: [],
+  active: [],
+  init() {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    for (let i = 0; i < 170; i++) {
+      const m = new THREE.SpriteMaterial({ map: TEX_DOT, transparent: true, opacity: 0, depthWrite: false });
+      const sp = new THREE.Sprite(m);
+      sp.visible = false;
+      sp.scale.setScalar(0.1);
+      scene.add(sp);
+      this.pool.push(sp);
+    }
+  },
+  take(tex) {
+    const sp = this.pool.pop() || null;
+    if (!sp) {
+      const m = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 1, depthWrite: false });
+      const s2 = new THREE.Sprite(m); scene.add(s2); return s2;
+    }
+    sp.material.map = tex;
+    sp.material.opacity = 1;
+    sp.visible = true;
+    sp.material.rotation = 0;
+    return sp;
+  },
+  release(sp) { sp.visible = false; this.pool.push(sp); },
+  emit(cfg) {
+    const sp = this.take(cfg.tex || TEX_DOT);
+    sp.material.color.setHex(cfg.color);
+    sp.material.opacity = cfg.opacity === undefined ? 1 : cfg.opacity;
+    sp.position.copy(cfg.pos);
+    sp.scale.setScalar(cfg.size);
+    sp.material.blending = cfg.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
+    this.active.push({
+      sp, vel: cfg.vel.clone(), life: cfg.life, max: cfg.life, grav: cfg.grav || 0,
+      size0: cfg.size, size1: cfg.size1 === undefined ? cfg.size : cfg.size1,
+      spin: cfg.spin || 0, converge: cfg.converge || null, damp: cfg.damp || 0,
+      wobble: cfg.wobble || 0, ph: rand(0, TAU),
+    });
+  },
+  ring(cx, cz, r, n, color) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + rand(-0.1, 0.1);
+      const rr2 = r * rand(1.0, 1.2);
+      const y = terrainH(cx + Math.cos(a) * rr2, cz + Math.sin(a) * rr2) + rand(0.15, 0.9);
+      this.emit({
+        pos: new THREE.Vector3(cx + Math.cos(a) * rr2, y, cz + Math.sin(a) * rr2),
+        vel: new THREE.Vector3(-Math.cos(a) * rand(0.3, 0.9), rand(0.1, 0.5), -Math.sin(a) * rand(0.3, 0.9)),
+        life: rand(0.7, 1.4), size: rand(0.06, 0.16), size1: rand(0.02, 0.06),
+        color: color, damping: 0.5, converge: new THREE.Vector3(cx, terrainH(cx, cz) + 0.45, cz),
+        tex: TEX_DOT, additive: true,
+      });
+    }
+  },
+  petals(x, y, z, n) {
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU), sp = rand(0.8, 2.2);
+      this.emit({
+        pos: new THREE.Vector3(x, y + 0.3, z),
+        vel: new THREE.Vector3(Math.cos(a) * sp, rand(1.2, 2.6), Math.sin(a) * sp),
+        life: rand(0.9, 1.8), size: rand(0.1, 0.18), size1: rand(0.08, 0.14),
+        color: pick([0xf7efe0, 0xf2c9cf, 0xf5dfa0, 0xffffff]),
+        grav: 1.6, spin: rand(-3, 3), tex: TEX_PETAL, wobble: 1,
+      });
+    }
+  },
+  hearts(x, y, z, n) {
+    for (let i = 0; i < n; i++) {
+      this.emit({
+        pos: new THREE.Vector3(x + rand(-0.3, 0.3), y + rand(0, 0.4), z + rand(-0.2, 0.3)),
+        vel: new THREE.Vector3(rand(-0.3, 0.3), rand(0.7, 1.3), rand(-0.2, 0.2)),
+        life: rand(1.0, 1.7), size: rand(0.16, 0.26), size1: rand(0.1, 0.16),
+        color: 0xd98a86, tex: TEX_HEART, wobble: 1.2,
+      });
+    }
+  },
+  splash(x, y, z) {
+    for (let i = 0; i < 16; i++) {
+      const a = rand(0, TAU), sp = rand(0.6, 2.0);
+      this.emit({
+        pos: new THREE.Vector3(x + rand(-0.15, 0.15), y, z + rand(-0.15, 0.15)),
+        vel: new THREE.Vector3(Math.cos(a) * sp, rand(1.4, 3.2), Math.sin(a) * sp),
+        life: rand(0.4, 0.9), size: rand(0.06, 0.14), size1: 0.03,
+        color: 0xeef7f4, grav: 3.2, tex: TEX_DOT,
+      });
+    }
+  },
+  puff(x, y, z, color) {
+    for (let i = 0; i < 18; i++) {
+      const a = rand(0, TAU), sp = rand(0.3, 1.1);
+      this.emit({
+        pos: new THREE.Vector3(x + Math.cos(a) * 0.2, y + rand(0.2, 0.9), z + Math.sin(a) * 0.2),
+        vel: new THREE.Vector3(Math.cos(a) * sp, rand(0.4, 1.0), Math.sin(a) * sp),
+        life: rand(0.6, 1.1), size: rand(0.1, 0.2), size1: 0.04,
+        color: color, tex: TEX_DOT, damping: 1.2, wobble: 0.5,
+      });
+    }
+  },
+  update(dt) {
+    for (let i = this.active.length - 1; i >= 0; i--) {
+      const p = this.active[i];
+      p.life -= dt;
+      const k = clamp(p.life / p.max, 0, 1);
+      if (p.life <= 0) {
+        this.release(p.sp);
+        this.active.splice(i, 1);
+        continue;
+      }
+      p.vel.y -= p.grav * dt;
+      if (p.damp) p.vel.multiplyScalar(Math.max(0, 1 - p.damp * dt));
+      p.sp.position.addScaledVector(p.vel, dt);
+      if (p.wobble) {
+        p.sp.position.x += Math.sin(p.life * 5 + p.ph) * p.wobble * 0.06;
+      }
+      if (p.converge) {
+        p.sp.position.lerp(p.converge, 1 - Math.exp(-3.2 * dt));
+      }
+      p.sp.material.opacity = k;
+      p.sp.material.rotation += p.spin * dt;
+      const sz = lerp(p.size0, p.size1, 1 - k);
+      p.sp.scale.setScalar(sz);
+    }
+  },
+};
+FX.init();
+
+/* =========================================================
+   14 · 交互状态
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+const inkCanvas = $('inkCanvas');
+const inkCtx = inkCanvas.getContext('2d');
+
+const state = {
+  selected: null,
+  hovered: null,
+  paused: false,
+  mode: 'orbit',
+  grab: null,
+  grabCandidate: null,
+  orbit: null,
+  draw: null,
+  drawSource: null,
+  aim: { sheep: null, point: null, valid: false, reason: '' },
+  pointer: { x: 0, y: 0 },
+  pointers: new Map(),
+  pinch: null,
+  timeOfDay: 'day',
+  night: 0,
+};
+
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const pickMeshes = [];
+
+function toNDC(cx, cy) {
+  const w = window.innerWidth, h = window.innerHeight;
+  ndc.x = (cx / w) * 2 - 1;
+  ndc.y = -(cy / h) * 2 + 1;
+}
+function pickSheep(cx, cy) {
+  toNDC(cx, cy);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(pickMeshes, false);
+  if (hits.length) return hits[0].object.userData.sheep;
+  return null;
+}
+function pickGround(cx, cy) {
+  toNDC(cx, cy);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObject(groundMesh, false);
+  if (hits.length) return hits[0].point;
+  return null;
+}
+
+/* 目标预览：弧形轨迹 + 落点圈 */
+const aimLine = (function () {
+  const geo = new THREE.BufferGeometry();
+  const N = 46;
+  const arr = new Float32Array(N * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const mat = new THREE.LineBasicMaterial({ color: 0x8fc27a, transparent: true, opacity: 0.9, depthTest: false });
+  const l = new THREE.Line(geo, mat);
+  l.frustumCulled = false;
+  l.renderOrder = 8;
+  l.visible = false;
+  scene.add(l);
+  return l;
+})();
+const aimRing = (function () {
+  const m = new THREE.Mesh(
+    new THREE.TorusGeometry(0.62, 0.05, 6, 30),
+    new THREE.MeshBasicMaterial({ color: 0x9ad08a, transparent: true, opacity: 0.9, depthTest: false })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.visible = false;
+  m.renderOrder = 9;
+  scene.add(m);
+  return m;
+})();
+const aimDot = (function () {
+  const m = new THREE.Mesh(
+    new THREE.CircleGeometry(0.55, 18),
+    new THREE.MeshBasicMaterial({ color: 0x9ad08a, transparent: true, opacity: 0.3, depthTest: false })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.visible = false;
+  m.renderOrder = 9;
+  scene.add(m);
+  return m;
+})();
+const AIMDOT_N = 15;
+const aimDots = (function () {
+  const g = new THREE.Group();
+  for (let i = 0; i < AIMDOT_N; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshBasicMaterial({ color: 0x9ad08a, transparent: true, opacity: 0.95, depthTest: false }));
+    m.renderOrder = 9;
+    g.add(m);
+  }
+  g.visible = false;
+  scene.add(g);
+  return g;
+})();
+
+function updateAimPreview() {
+  const a = state.aim;
+  if (!a.sheep || !a.point) {
+    aimLine.visible = aimRing.visible = aimDot.visible = false;
+    aimDots.visible = false;
+    return;
+  }
+  const s = a.sheep;
+  const x0 = s.root.position.x, z0 = s.root.position.z;
+  const gy0 = terrainH(x0, z0);
+  const x1 = a.point.x, z1 = a.point.z;
+  const gy1 = terrainH(x1, z1);
+  const dist = Math.hypot(x1 - x0, z1 - z0);
+  const H = clamp(0.9 + dist * 0.12, 1.0, 2.6);
+  const N = 46;
+  const pos = aimLine.geometry.attributes.position;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    pos.setXYZ(i, lerp(x0, x1, t), lerp(gy0, gy1, t) + Math.sin(t * Math.PI) * H + 0.08, lerp(z0, z1, t));
+  }
+  pos.needsUpdate = true;
+  aimLine.visible = true;
+  const col = a.valid ? 0x8fc27a : 0xd0806e;
+  aimLine.material.color.setHex(col);
+  aimRing.material.color.setHex(col);
+  aimDot.material.color.setHex(col);
+  aimRing.position.set(x1, gy1 + 0.06, z1);
+  aimDot.position.set(x1, gy1 + 0.05, z1);
+  aimRing.visible = aimDot.visible = true;
+  aimDots.visible = true;
+  aimDots.children.forEach((d, i) => {
+    const t = (i + 0.6) / (AIMDOT_N + 0.2);
+    d.position.set(lerp(x0, x1, t), lerp(gy0, gy1, t) + Math.sin(t * Math.PI) * H + 0.08, lerp(z0, z1, t));
+    d.material.color.setHex(col);
+    d.scale.setScalar(i % 2 ? 0.7 : 1);
+  });
+  const sc = 1 + Math.sin(performance.now() * 0.006) * 0.06;
+  aimRing.scale.setScalar(sc);
+}
+
+/* 菜单 / 提示条 */
+const menuEl = $('menu');
+const tipEl = $('tip');
+const hintEl = $('hint');
+const modeTagEl = $('modeTag');
+let hintTimer = 0;
+let toastTimer = 0;
+function setHint(txt, sticky) {
+  if (!txt) { hintEl.classList.remove('show'); return; }
+  hintEl.textContent = txt;
+  hintEl.classList.add('show');
+  clearTimeout(hintTimer);
+  if (!sticky) hintTimer = setTimeout(() => hintEl.classList.remove('show'), 3200);
+}
+function toast(txt, ms) {
+  const el = $('toast');
+  el.textContent = txt;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms || 2200);
+}
+function setModeTag(txt) {
+  if (!txt) { modeTagEl.classList.remove('show'); return; }
+  modeTagEl.textContent = txt;
+  modeTagEl.classList.add('show');
+}
+
+function updateStat() {
+  $('statLine').textContent = '羊群 ' + sheepList.length + ' · ' + (state.selected ? '已选 ' + state.selected.name : '已选无');
+}
+
+function selectSheep(s) {
+  if (state.selected === s) return;
+  if (state.selected) state.selected.selectionRing.visible = false;
+  state.selected = s;
+  if (s) {
+    s.selectionRing.visible = true;
+    menuEl.style.display = 'block';
+    $('menuName').textContent = s.name;
+    $('menuId').textContent = s.id;
+    // 抬头动耳
+    s.headNow.x = -0.32;
+    s.earFlick = 1;
+    s.earTimer = Math.max(s.earTimer, 2);
+    if (s.state !== 'jump' && !s.held) { setSheepState(s, 'idle'); s.freeMode = false; }
+    playSound('pop');
+  } else {
+    menuEl.style.display = 'none';
+  }
+  updateStat();
+}
+function deselect() { selectSheep(null); }
+
+function updateMenuPos() {
+  if (!state.selected) return;
+  if (state.mode === 'aimJump' || document.getElementById('wardrobe').classList.contains('show') || document.getElementById('cardWrap').classList.contains('show')) {
+    menuEl.style.display = 'none';
+    return;
+  }
+  const s = state.selected;
+  const p = new THREE.Vector3(0, 1.35, 0);
+  s.root.localToWorld(p);
+  p.project(camera);
+  if (p.z > 1) { menuEl.style.display = 'none'; return; }
+  menuEl.style.display = 'block';
+  const w = window.innerWidth, h = window.innerHeight;
+  let x = (p.x * 0.5 + 0.5) * w + 14;
+  let y = (-p.y * 0.5 + 0.5) * h - 46;
+  const mw = menuEl.offsetWidth || 180, mh = menuEl.offsetHeight || 200;
+  x = clamp(x, 10, w - mw - 10);
+  y = clamp(y, 10, h - mh - 10);
+  menuEl.style.left = x + 'px';
+  menuEl.style.top = y + 'px';
+}
+
+/* ---------- 指针事件 ---------- */
+function pointerDown(e) {
+  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+  const cx = e.clientX, cy = e.clientY;
+  state.pointers.set(e.pointerId, { x: cx, y: cy });
+  if (state.pointers.size === 2) {
+    const [a, b] = Array.from(state.pointers.values());
+    state.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: CAM.tdist };
+    state.orbit = null; state.grabCandidate = null;
+    return;
+  }
+  playSound('unlock');
+
+  if (state.mode === 'aimJump') {
+    const g = pickGround(cx, cy);
+    if (g) { setAimPoint(g); $('jumpUI').classList.add('show'); }
+    return;
+  }
+  if (state.mode === 'walkTarget') {
+    const g = pickGround(cx, cy);
+    if (g) assignWalkTo(g.x, g.z);
+    return;
+  }
+  if (state.mode === 'draw') {
+    state.draw = { pts: [], world: [], x0: cx, y0: cy };
+    inkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    addDrawPoint(cx, cy);
+    setHint('绕着草地画一个圈，首尾靠近就好');
+    return;
+  }
+
+  const s = pickSheep(cx, cy);
+  if (s) {
+    state.grabCandidate = { sheep: s, x: cx, y: cy, moved: false };
+    if (state.selected !== s) selectSheep(s);
+  } else {
+    state.orbit = { x: cx, y: cy, yaw: CAM.tyaw, pitch: CAM.tpitch, moved: false };
+  }
+  canvasEl.setPointerCapture && canvasEl.setPointerCapture(e.pointerId);
+}
+
+function pointerMove(e) {
+  const cx = e.clientX, cy = e.clientY;
+  state.pointer.x = cx; state.pointer.y = cy;
+  if (state.pointers.has(e.pointerId)) state.pointers.set(e.pointerId, { x: cx, y: cy });
+
+  if (state.pinch && state.pointers.size === 2) {
+    const [a, b] = Array.from(state.pointers.values());
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const k = state.pinch.d / Math.max(d, 1);
+    CAM.tdist = clamp(state.pinch.dist * k, 5.5, 60);
+    return;
+  }
+
+  if (state.draw) { addDrawPoint(cx, cy); return; }
+
+  if (state.mode === 'aimJump') {
+    const g = pickGround(cx, cy);
+    if (g) setAimPoint(g);
+    return;
+  }
+  if (state.mode === 'walkTarget') {
+    updateHover(cx, cy);
+    return;
+  }
+
+  // 抱起
+  if (state.grabCandidate) {
+    const c = state.grabCandidate;
+    if (!c.moved && Math.hypot(cx - c.x, cy - c.y) > 9) {
+      c.moved = true;
+      startGrab(c.sheep, cx, cy);
+    }
+    if (state.grab) {
+      const g = pickGround(cx, cy);
+      if (g) {
+        state.grab.sheep.holdTarget.set(g.x, 0, g.z);
+        const dd = Math.hypot(cx - state.grab.x0, cy - state.grab.y0);
+        state.grab.sheep.holdY = clamp(0.55 + dd * 0.006, 0.55, 2.1);
+      }
+    }
+    return;
+  }
+  // 旋转视角
+  if (state.orbit) {
+    const dx = cx - state.orbit.x, dy = cy - state.orbit.y;
+    if (Math.hypot(dx, dy) > 3) state.orbit.moved = true;
+    CAM.tyaw = state.orbit.yaw - dx * 0.0062;
+    CAM.tpitch = clamp(state.orbit.pitch + dy * 0.0052, 0.14, 1.24);
+    return;
+  }
+  updateHover(cx, cy);
+}
+
+function pointerUp(e) {
+  state.pointers.delete(e.pointerId);
+  if (state.pointers.size < 2) state.pinch = null;
+
+  if (state.draw) {
+    finishDraw();
+    return;
+  }
+  if (state.grab) {
+    finishGrab();
+    return;
+  }
+  if (state.grabCandidate) {
+    const c = state.grabCandidate;
+    state.grabCandidate = null;
+    if (!c.moved) {
+      if (state.selected === c.sheep) {
+        // 再次点击同一只：摇摆一下
+        c.sheep.earFlick = 1;
+      } else selectSheep(c.sheep);
+    }
+    return;
+  }
+  if (state.orbit) {
+    const moved = state.orbit.moved;
+    state.orbit = null;
+    if (!moved) { deselect(); }
+  }
+}
+
+canvasEl.addEventListener('pointerdown', pointerDown);
+canvasEl.addEventListener('pointermove', pointerMove);
+window.addEventListener('pointerup', pointerUp);
+window.addEventListener('pointercancel', pointerUp);
+canvasEl.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  CAM.tdist = clamp(CAM.tdist + e.deltaY * 0.045, 5.5, 60);
+}, { passive: false });
+canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+function updateHover(cx, cy) {
+  const s = pickSheep(cx, cy);
+  state.hovered = s;
+  if (s) {
+    tipEl.innerHTML = '<b>' + s.name + '</b> · 拖动抱起';
+    tipEl.style.left = cx + 'px';
+    tipEl.style.top = cy + 'px';
+    tipEl.classList.add('show');
+    canvasEl.style.cursor = 'grab';
+  } else {
+    tipEl.classList.remove('show');
+    canvasEl.style.cursor = state.mode === 'orbit' ? 'default' : 'crosshair';
+  }
+}
+
+/* ---------- 抱起 ---------- */
+function startGrab(s, cx, cy) {
+  s.held = true;
+  s.wasHeld = true;
+  s.falling = false;
+  s.holdY = 0.55;
+  s.holdTarget = s.holdTarget || new THREE.Vector3();
+  s.holdTarget.set(s.root.position.x, 0, s.root.position.z);
+  state.grab = { sheep: s, x0: cx, y0: cy };
+  deselect();
+  s.headNow.x = 0.4;
+  playSound('lift');
+  setHint('松手它会轻轻落回草地');
+}
+function finishGrab() {
+  const s = state.grab.sheep;
+  state.grab = null;
+  state.grabCandidate = null;
+  const gx = s.root.position.x, gz = s.root.position.z;
+  let safe = !isWater(gx, gz, 0.4) && insideMeadow(gx, gz, 1.2) && !nearTree(gx, gz, 1.0) && walkable(gx, gz, 1.0);
+  // 落在别的羊身上也算不安全
+  let onOther = false;
+  sheepList.forEach((o) => {
+    if (o !== s && Math.hypot(gx - o.root.position.x, gz - o.root.position.z) < 0.75) onOther = true;
+  });
+  if (!safe || onOther) {
+    const f = findSafeNear(gx, gz, s);
+    s.root.position.x = f.x;
+    s.root.position.z = f.z;
+    if (isWater(gx, gz, 0.4) || onOther) toast('那里站不稳，帮你放到旁边的草地了');
+  }
+  s.held = false;
+  s.falling = true;
+  s.holdY = 0;
+  s.state = 'idle'; s.stateT = 0; s.stateDur = 2.2; s.freeMode = true;
+  playSound('drop');
+}
+
+/* ---------- 行走指定 ---------- */
+function assignWalkTo(x, z) {
+  const s = state.selected;
+  if (!s) { state.mode = 'orbit'; setModeTag(''); setHint(''); return; }
+  const across = Math.sign(riverSigned(x, z)) !== Math.sign(riverSigned(s.root.position.x, s.root.position.z));
+  if (across) {
+    toast('这条河走不过去，试试用「跳跃」跳过去');
+    return;
+  }
+  if (!walkable(x, z, 0.8)) {
+    toast('那里不好落脚，换一块草地吧');
+    return;
+  }
+  s.walkTarget = { x: x, z: z };
+  s.freeMode = false;
+  s.speedScale = 0.85 + Math.random() * 0.3;
+  setSheepState(s, 'walk');
+  state.mode = 'orbit';
+  setModeTag('');
+  setHint('');
+  toast(s.name + ' 正走过去');
+}
+function beginWalkMode() {
+  if (!state.selected) return;
+  clearAim();
+  state.mode = 'walkTarget';
+  setModeTag('行走模式 · 点一下草地');
+  setHint('点草地指定目的地，Esc 取消');
+  closeAllPanels();
+}
+function beginAimMode() {
+  const s = state.selected;
+  if (!s) return;
+  state.mode = 'aimJump';
+  state.aim.sheep = s;
+  state.aim.point = null;
+  $('jumpUI').classList.remove('show');
+  setModeTag('跳跃瞄准 · 移动鼠标预览');
+  setHint('挪到草地上预览落点，Enter 或点「向前跳」确认，Esc 取消');
+  updateAimPreview();
+  closeAllPanels();
+}
+function setAimPoint(p) {
+  const s = state.aim.sheep;
+  state.aim.point = { x: p.x, z: p.z };
+  const reason = jumpSafe(p.x, p.z);
+  state.aim.valid = !reason;
+  state.aim.reason = reason || '';
+  if (!reason) {
+    const across = Math.sign(riverSigned(p.x, p.z)) !== Math.sign(riverSigned(s.root.position.x, s.root.position.z));
+    if (across) setHint('这一跳能过河，按 Enter 起跳');
+  } else {
+    const msgs = { water: '水面不能落，找块草地', edge: '太靠边了，往里挪一点', tree: '这里有树，落不下脚', crowd: '那里站着一只羊，换个地方' };
+    setHint(msgs[reason] || '换个落点');
+  }
+  updateAimPreview();
+}
+function confirmJump() {
+  const s = state.aim.sheep;
+  if (!s) return;
+  let p = state.aim.point;
+  if (!p) {
+    // 默认向前
+    const f = 3.2;
+    p = { x: s.root.position.x + Math.sin(s.root.rotation.y) * f, z: s.root.position.z + Math.cos(s.root.rotation.y) * f };
+  }
+  if (jumpSafe(p.x, p.z)) { toast('这个落点不行，再挪一下'); return; }
+  startJump(s, p.x, p.z);
+  playSound('jump');
+  clearAim();
+  state.mode = 'orbit';
+  setModeTag('');
+  setHint('');
+  $('jumpUI').classList.remove('show');
+}
+function clearAim() {
+  state.aim.point = null;
+  state.aim.sheep = null;
+  aimLine.visible = aimRing.visible = aimDot.visible = false;
+  $('jumpUI').classList.remove('show');
+}
+
+/* ---------- 画圈生羊 ---------- */
+function beginDrawMode(source) {
+  if (sheepList.length >= MAX_SHEEP) { toast('牧场已经住满 80 只小羊了'); return; }
+  clearAim();
+  state.drawSource = source || state.selected || sheepList[0] || null;
+  state.mode = 'draw';
+  state.draw = null;
+  deselect();
+  closeAllPanels();
+  setModeTag('画圈中 · 按住鼠标画一个圈');
+  setHint('在空草地上按住画圈，首尾靠近就能生出一只小羊');
+}
+function addDrawPoint(cx, cy) {
+  const d = state.draw;
+  if (!d) return;
+  const last = d.pts[d.pts.length - 1];
+  if (last && Math.hypot(cx - last[0], cy - last[1]) < 3.5) return;
+  d.pts.push([cx, cy]);
+  const g = pickGround(cx, cy);
+  if (g) d.world.push({ x: g.x, z: g.z });
+  drawInk();
+}
+function drawInk() {
+  const d = state.draw;
+  if (!d) return;
+  inkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  const pts = d.pts;
+  if (pts.length < 2) return;
+  // 手绘笔迹：紫色 + 参差宽度
+  const seed = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    inkCtx.beginPath();
+    inkCtx.lineCap = 'round';
+    inkCtx.lineJoin = 'round';
+    inkCtx.strokeStyle = pass === 0 ? 'rgba(155,132,196,0.55)' : 'rgba(120,98,164,0.32)';
+    inkCtx.lineWidth = pass === 0 ? 2.6 : 6.5;
+    for (let i = 0; i < pts.length; i++) {
+      const x = pts[i][0] + Math.sin(i * 1.7 + seed) * 1.3 * pass;
+      const y = pts[i][1] + Math.cos(i * 1.3 + seed) * 1.1 * pass;
+      if (i === 0) inkCtx.moveTo(x, y);
+      else inkCtx.lineTo(x, y);
+    }
+    inkCtx.stroke();
+  }
+}
+function finishDraw() {
+  const d = state.draw;
+  state.draw = null;
+  if (!d || d.pts.length < 12 || d.world.length < 8) {
+    inkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    toast('圈还没画成，按住多画一段试试');
+    setHint('在空草地上按住画圈，首尾靠近就能生出一只小羊');
+    return;
+  }
+  const wpts = d.world;
+  let cx = 0, cz = 0;
+  wpts.forEach((p) => { cx += p.x; cz += p.z; });
+  cx /= wpts.length; cz /= wpts.length;
+  let avgR = 0;
+  wpts.forEach((p) => { avgR += Math.hypot(p.x - cx, p.z - cz); });
+  avgR /= wpts.length;
+  const first = wpts[0], last = wpts[wpts.length - 1];
+  const gap = Math.hypot(first.x - last.x, first.z - last.z);
+  // 先淡出笔迹
+  let fade = 0;
+  const fadeStep = () => {
+    fade += 0.06;
+    inkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    inkCtx.globalAlpha = Math.max(0, 1 - fade);
+    drawInkStatic(d.pts);
+    inkCtx.globalAlpha = 1;
+    if (fade < 1) requestAnimationFrame(fadeStep);
+    else inkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  };
+  fadeStep();
+
+  const acrossRiver = isWater(cx, cz, 0.1);
+  if (acrossRiver) { toast('圈画在水里了，羊可站不住'); return; }
+  if (!insideMeadow(cx, cz, 1.6)) { toast('圈太靠边了，往草场里挪一点'); return; }
+  if (gap > avgR * 0.42) { toast('圈没闭上，首尾再靠近一点'); return; }
+  if (avgR < 0.55) { toast('圈太小啦，画大一点'); return; }
+  if (avgR > 4.6) { toast('圈太大啦，收小一点'); return; }
+  const reason = jumpSafe(cx, cz);
+  if (reason === 'crowd') { toast('这里太挤了，换个空一点的地方画'); return; }
+  if (reason === 'tree') { toast('圈画在树上了'); return; }
+  if (reason === 'edge') { toast('太靠边了，往里挪一点'); return; }
+  if (sheepList.length >= MAX_SHEEP) { toast('牧场已经住满 80 只小羊了'); return; }
+
+  spawnFromCircle(state.drawSource, cx, cz);
+  state.mode = 'orbit';
+  setModeTag('');
+  setHint('');
+}
+function drawInkStatic(pts) {
+  if (!pts || pts.length < 2) return;
+  inkCtx.beginPath();
+  inkCtx.lineCap = 'round';
+  inkCtx.strokeStyle = 'rgba(155,132,196,0.6)';
+  inkCtx.lineWidth = 2.6;
+  for (let i = 0; i < pts.length; i++) {
+    if (i === 0) inkCtx.moveTo(pts[i][0], pts[i][1]);
+    else inkCtx.lineTo(pts[i][0], pts[i][1]);
+  }
+  inkCtx.stroke();
+}
+
+function spawnFromCircle(src, x, z) {
+  const base = src || {};
+  const pers = base.pers || pick(Object.keys(PERS));
+  const used = new Set(sheepList.map((s) => s.name));
+  let name = pick(NAMES);
+  for (let i = 0; i < 40 && used.has(name); i++) name = pick(NAMES);
+  const sheep = createSheep({
+    name: name,
+    wool: base.wool || 'cream',
+    acc: base.acc || 'none',
+    pers: pers,
+    story: pick(STORIES[pers]),
+    likes: pick(LIKES[pers]).concat('、').concat(pick(LIKES[pers])),
+    place: pick(PLACES[pers]),
+    x: x, z: z, angle: rand(0, TAU),
+    variant: randi(0, 2),
+  });
+  sheep.grow = 0;
+  sheep.root.scale.setScalar(0.02);
+  sheep.squash = 0.1;
+  FX.ring(x, z, 1.05, 46, 0xfef7e2);
+  setTimeout(() => FX.ring(x, z, 1.35, 30, 0xf6e0a8), 260);
+  setTimeout(() => FX.petals(x, terrainH(x, z), z, 14), 520);
+  playSound('spawn');
+  toast('新来了「' + sheep.name + '」' + sheep.id + '，长得和 ' + (base.name || '大家') + ' 有点像');
+  updateStat();
+  refreshPickList();
+  saveAll();
+}
+
+/* ---------- 面板协作 ---------- */
+function closeAllPanels() {
+  $('cardWrap').classList.remove('show');
+  $('wardrobe').classList.remove('show');
+}
+function refreshPickList() {
+  pickMeshes.length = 0;
+  sheepList.forEach((s) => pickMeshes.push(s.pick));
+}
+refreshPickList();
+
+/* ---------- 键盘 ---------- */
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (state.mode === 'aimJump') { clearAim(); state.mode = 'orbit'; setModeTag(''); setHint(''); }
+    else if (state.mode === 'walkTarget') { state.mode = 'orbit'; setModeTag(''); setHint(''); }
+    else if (state.mode === 'draw') {
+      state.draw = null; state.mode = 'orbit'; inkCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      setModeTag(''); setHint('');
+    } else { closeAllPanels(); deselect(); }
+  }
+  if (e.key === 'Enter') {
+    if (state.mode === 'aimJump') { e.preventDefault(); confirmJump(); }
+  }
+  if (e.key === ' ' && !state.mode.startsWith('aim') && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault();
+    togglePause();
+  }
+});
+$('btnJumpGo').addEventListener('click', confirmJump);
+$('btnJumpCancel').addEventListener('click', () => {
+  clearAim(); state.mode = 'orbit'; setModeTag(''); setHint('');
+});
+$('btnPause').addEventListener('click', togglePause);
+function togglePause() {
+  state.paused = !state.paused;
+  $('btnPause').textContent = state.paused ? '▶' : '❙❙';
+  $('btnPause').classList.toggle('on', state.paused);
+  setHint(state.paused ? '已暂停，小羊都停在原地' : '继续');
+}
+/* =========================================================
+   15 · 声音（WebAudio 合成，无外部音频）
+   ========================================================= */
+let actx = null;
+let soundOn = true;
+function ensureAudio() {
+  if (!actx) {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+  }
+  if (actx && actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function noiseBuffer(dur) {
+  const n = Math.floor(actx.sampleRate * dur);
+  const buf = actx.createBuffer(1, n, actx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  return buf;
+}
+function playSound(kind) {
+  if (!soundOn) return;
+  const a = ensureAudio();
+  if (!a) return;
+  const t0 = a.currentTime + 0.02;
+  if (kind === 'bleat') {
+    const osc = a.createOscillator();
+    osc.type = 'sawtooth';
+    const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1250; f.Q.value = 4;
+    const g = a.createGain();
+    const lfo = a.createOscillator(); lfo.frequency.value = 16;
+    const lg = a.createGain(); lg.gain.value = 26;
+    lfo.connect(lg); lg.connect(osc.frequency);
+    osc.frequency.setValueAtTime(330, t0);
+    osc.frequency.linearRampToValueAtTime(300, t0 + 0.5);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(0.34, t0 + 0.06);
+    g.gain.linearRampToValueAtTime(0.2, t0 + 0.28);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.62);
+    osc.connect(f); f.connect(g); g.connect(a.destination);
+    osc.start(t0); lfo.start(t0); osc.stop(t0 + 0.66); lfo.stop(t0 + 0.66);
+  } else if (kind === 'pop') {
+    const osc = a.createOscillator(); const g = a.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(640, t0);
+    osc.frequency.exponentialRampToValueAtTime(980, t0 + 0.1);
+    g.gain.setValueAtTime(0.16, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+    osc.connect(g); g.connect(a.destination);
+    osc.start(t0); osc.stop(t0 + 0.18);
+  } else if (kind === 'lift') {
+    const osc = a.createOscillator(); const g = a.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(420, t0);
+    osc.frequency.linearRampToValueAtTime(620, t0 + 0.18);
+    g.gain.setValueAtTime(0.1, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.26);
+    osc.connect(g); g.connect(a.destination);
+    osc.start(t0); osc.stop(t0 + 0.28);
+  } else if (kind === 'drop') {
+    const src = a.createBufferSource(); src.buffer = noiseBuffer(0.2);
+    const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+    const g = a.createGain(); g.gain.value = 0.2;
+    src.connect(f); f.connect(g); g.connect(a.destination);
+    src.start(t0);
+  } else if (kind === 'jump') {
+    const osc = a.createOscillator(); const g = a.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(300, t0);
+    osc.frequency.exponentialRampToValueAtTime(700, t0 + 0.3);
+    g.gain.setValueAtTime(0.14, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.36);
+    osc.connect(g); g.connect(a.destination);
+    osc.start(t0); osc.stop(t0 + 0.38);
+  } else if (kind === 'spawn') {
+    [0, 0.12, 0.26].forEach((d, i) => {
+      const osc = a.createOscillator(); const g = a.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = [523, 659, 784][i];
+      g.gain.setValueAtTime(0, t0 + d);
+      g.gain.linearRampToValueAtTime(0.11, t0 + d + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + d + 0.34);
+      osc.connect(g); g.connect(a.destination);
+      osc.start(t0 + d); osc.stop(t0 + d + 0.36);
+    });
+  } else if (kind === 'unlock') {
+    // 静默，仅用于解锁音频上下文
+  }
+  else if (kind === 'splash') {
+    const src = a.createBufferSource(); src.buffer = noiseBuffer(0.25);
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900;
+    const g = a.createGain(); g.gain.value = 0.12;
+    src.connect(f); f.connect(g); g.connect(a.destination);
+    src.start(t0);
+  }
+}
+
+/* =========================================================
+   16 · 昼夜
+   ========================================================= */
+const TOD = {
+  day: {
+    sunColor: 0xfff1d2, sunInt: 1.55, sunPos: [14, 20, 12],
+    hemiSky: 0xdfeaf6, hemiGnd: 0x8ea05c, hemiInt: 0.62,
+    amb: 0xfff6e4, ambInt: 0.3, fillInt: 0.28,
+    grassLight: 1.0, firefly: 0, stars: 0,
+    tint: 0x000000, tintOp: 0, blend: 'multiply',
+    paper: '', water: 0xffffff, waterOp: 0.74,
+  },
+  dusk: {
+    sunColor: 0xffd2a6, sunInt: 1.7, sunPos: [-21, 7.0, 8],
+    hemiSky: 0xf7d8b4, hemiGnd: 0x647449, hemiInt: 0.66,
+    amb: 0xffdcb8, ambInt: 0.36, fillInt: 0.1,
+    grassLight: 0.86, firefly: 0.25, stars: 0.1,
+    tint: 0xcc8035, tintOp: 0.16, blend: 'multiply',
+    paper: 'sepia(.14) saturate(1.1) brightness(1.0) contrast(1.01)', water: 0xffc59c, waterOp: 0.72,
+  },
+  night: {
+    sunColor: 0x9db6ff, sunInt: 0.85, sunPos: [-13, 19, -12],
+    hemiSky: 0x44649f, hemiGnd: 0x24323f, hemiInt: 1.32,
+    amb: 0x54719f, ambInt: 0.62, fillInt: 0.14,
+    grassLight: 0.86, firefly: 1, stars: 1,
+    tint: 0x16224a, tintOp: 0.5, blend: 'multiply',
+    paper: 'sepia(.5) hue-rotate(180deg) saturate(1.05) brightness(.55)', water: 0xa8c2e2, waterOp: 0.6,
+  },
+};
+const todCur = {
+  sunColor: new THREE.Color(TOD.day.sunColor), sunInt: TOD.day.sunInt, sunPos: TOD.day.sunPos.slice(),
+  hemiSky: new THREE.Color(TOD.day.hemiSky), hemiGnd: new THREE.Color(TOD.day.hemiGnd), hemiInt: TOD.day.hemiInt,
+  amb: new THREE.Color(TOD.day.amb), ambInt: TOD.day.ambInt, fillInt: TOD.day.fillInt,
+  grassLight: 1, firefly: 0, stars: 0,
+  tint: new THREE.Color(0x000000), tintOp: 0, water: new THREE.Color(0xffffff), waterOp: 0.74,
+};
+let todTarget = TOD.day;
+let todT0 = -99999;
+const tmpColor = new THREE.Color();
+function setTimeOfDay(k) {
+  if (!TOD[k]) return;
+  state.timeOfDay = k;
+  todTarget = TOD[k];
+  todT0 = performance.now();
+  document.querySelectorAll('#timebar .btn').forEach((b) => b.classList.toggle('on', b.dataset.time === k));
+  const tintEl = $('tint');
+  tintEl.style.mixBlendMode = TOD[k].blend;
+  $('paperBg').style.filter = TOD[k].paper || 'none';
+  if (k === 'night') toast('星夜里，萤火虫都出来了');
+  if (k === 'dusk') toast('黄昏，影子被拉得很长');
+}
+function updateTOD(dt) {
+  const p = Math.min(1, (performance.now() - todT0) / 1150);
+  const k = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) * 0.5;
+  todCur.sunColor.lerp(tmpColor.setHex(todTarget.sunColor), k);
+  todCur.sunInt = lerp(todCur.sunInt, todTarget.sunInt, k);
+  todCur.sunPos[0] = lerp(todCur.sunPos[0], todTarget.sunPos[0], k);
+  todCur.sunPos[1] = lerp(todCur.sunPos[1], todTarget.sunPos[1], k);
+  todCur.sunPos[2] = lerp(todCur.sunPos[2], todTarget.sunPos[2], k);
+  todCur.hemiSky.lerp(tmpColor.setHex(todTarget.hemiSky), k);
+  todCur.hemiGnd.lerp(tmpColor.setHex(todTarget.hemiGnd), k);
+  todCur.hemiInt = lerp(todCur.hemiInt, todTarget.hemiInt, k);
+  todCur.amb.lerp(tmpColor.setHex(todTarget.amb), k);
+  todCur.ambInt = lerp(todCur.ambInt, todTarget.ambInt, k);
+  todCur.fillInt = lerp(todCur.fillInt, todTarget.fillInt, k);
+  todCur.grassLight = lerp(todCur.grassLight, todTarget.grassLight, k);
+  todCur.firefly = lerp(todCur.firefly, todTarget.firefly, k);
+  todCur.stars = lerp(todCur.stars, todTarget.stars, k);
+  todCur.tint.lerp(tmpColor.setHex(todTarget.tint), k);
+  todCur.tintOp = lerp(todCur.tintOp, todTarget.tintOp, k);
+  todCur.water.lerp(tmpColor.setHex(todTarget.water), k);
+  todCur.waterOp = lerp(todCur.waterOp, todTarget.waterOp, k);
+
+  sun.color.copy(todCur.sunColor);
+  sun.intensity = todCur.sunInt;
+  sun.position.set(todCur.sunPos[0], todCur.sunPos[1], todCur.sunPos[2]);
+  hemi.color.copy(todCur.hemiSky);
+  hemi.groundColor.copy(todCur.hemiGnd);
+  hemi.intensity = todCur.hemiInt;
+  amb.color.copy(todCur.amb);
+  amb.intensity = todCur.ambInt;
+  fill.intensity = todCur.fillInt;
+  grassUniforms.uLight.value = todCur.grassLight;
+  fireflyMat.opacity = todCur.firefly * 0.95;
+  waterMesh.material.color.copy(todCur.water);
+  waterMesh.material.opacity = todCur.waterOp;
+
+  const tintEl = $('tint');
+  tintEl.style.opacity = todCur.tintOp;
+  tintEl.style.background = '#' + todCur.tint.getHexString();
+  $('grain').style.opacity = lerp(0.42, 0.5, todCur.tintOp);
+}
+
+/* =========================================================
+   17 · 2D 肖像（角色卡 / 衣橱 / 导出共用）
+   ========================================================= */
+function hexCss(n) {
+  const c = new THREE.Color(n);
+  return '#' + c.getHexString();
+}
+function shadeHex(n, k) {
+  const c = new THREE.Color(n).multiplyScalar(k);
+  return '#' + c.getHexString();
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawPortrait(ctx, o) {
+  const S = 640;
+  const t = o.t || 0;
+  const wool = hexCss(o.woolHex === undefined ? 0xfbf5e6 : o.woolHex);
+  const woolDark = shadeHex(o.woolHex === undefined ? 0xfbf5e6 : o.woolHex, 0.82);
+  const face = '#5f4b3e';
+  const faceDark = '#836b59';
+  ctx.clearRect(0, 0, S, S);
+  ctx.save();
+  ctx.lineJoin = 'round';
+
+  // 背景草色晕染
+  const bg = ctx.createRadialGradient(320, 300, 30, 320, 320, 310);
+  bg.addColorStop(0, 'rgba(198,218,164,0.55)');
+  bg.addColorStop(0.6, 'rgba(198,218,164,0.28)');
+  bg.addColorStop(1, 'rgba(198,218,164,0)');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.arc(320, 320, 312, 0, TAU); ctx.fill();
+
+  // 影子
+  ctx.fillStyle = 'rgba(96,110,72,0.18)';
+  ctx.beginPath(); ctx.ellipse(320, 518, 168, 34, 0, 0, TAU); ctx.fill();
+
+  // 腿
+  const legY = 432;
+  [-1, 1].forEach((s) => {
+    ctx.fillStyle = face;
+    roundRect(ctx, 320 + s * 52 - 20, legY, 40, 74, 16);
+    ctx.fill();
+    ctx.fillStyle = '#5a4a3c';
+    roundRect(ctx, 320 + s * 52 - 24, legY + 56, 48, 30, 13);
+    ctx.fill();
+  });
+
+  // 身体绒毛
+  const bodyY = 330 + Math.sin(t * 1.5) * 3;
+  const breathe = 1 + Math.sin(t * 1.5) * 0.012;
+  const fluff = (cx, cy, rx, ry, n, rMin, rMax, color, alpha) => {
+    ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + i * 0.4;
+      const rk = 1 + Math.sin(i * 5.7) * 0.07;
+      const x = cx + Math.cos(a) * rx * 0.9 * rk;
+      const y = cy + Math.sin(a) * ry * 0.9 * rk;
+      const r = rMin + (Math.sin(i * 3.1) * 0.5 + 0.5) * (rMax - rMin);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+  // 背光一侧先画深色
+  ctx.save();
+  ctx.translate(0, 6);
+  fluff(320, bodyY, 172 * breathe, 118 * breathe, 22, 30, 52, woolDark, 0.9);
+  ctx.restore();
+  fluff(320, bodyY, 168 * breathe, 114 * breathe, 26, 32, 56, wool, 1);
+  ctx.beginPath();
+  ctx.ellipse(320, bodyY, 150 * breathe, 96 * breathe, 0, 0, TAU);
+  ctx.fillStyle = wool; ctx.fill();
+  // 毛纹
+  ctx.strokeStyle = 'rgba(150,135,110,0.16)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 26; i++) {
+    const a = i / 26 * TAU;
+    const r0 = 40 + (i % 4) * 12;
+    ctx.beginPath();
+    ctx.arc(320 + Math.cos(a) * r0 * 0.4, bodyY + Math.sin(a) * r0 * 0.4, 24 + (i % 3) * 6, a, a + 0.9);
+    ctx.stroke();
+  }
+
+  // 尾巴
+  ctx.beginPath();
+  ctx.arc(474, bodyY + 28, 26, 0, TAU);
+  ctx.fillStyle = wool; ctx.fill();
+
+  // 头
+  const headY = 218 + Math.sin(t * 1.5 + 0.4) * 2.5;
+  const headX = 320;
+  ctx.save();
+  // 耳朵
+  [-1, 1].forEach((s) => {
+    const ear = 0.05 * Math.sin(t * 2.2 + (s > 0 ? 1 : 0));
+    ctx.save();
+    ctx.translate(headX + s * 84, headY + 6);
+    ctx.rotate(s * (0.18 + ear));
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 40, 17, 0, 0, TAU);
+    ctx.fillStyle = face;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(s * 13, 1, 22, 8.5, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(226,173,166,0.32)';
+    ctx.fill();
+    ctx.restore();
+  });
+  // 脸
+  ctx.beginPath();
+  ctx.ellipse(headX, headY, 62, 56, 0, 0, TAU);
+  ctx.fillStyle = face;
+  ctx.fill();
+  // 口鼻部
+  ctx.beginPath();
+  ctx.ellipse(headX, headY + 30, 29, 19, 0, 0, TAU);
+  ctx.fillStyle = faceDark;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(headX, headY + 22, 8, 5.5, 0, 0, TAU);
+  ctx.fillStyle = 'rgba(74,58,48,0.92)';
+  ctx.fill();
+  // 眼睛
+  const blink = o.blink || 0;
+  [-1, 1].forEach((s) => {
+    const ex = headX + s * 26, ey = headY - 8;
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 14, 16 * (1 - blink * 0.9), 0, 0, TAU);
+    ctx.fillStyle = '#2a2320';
+    ctx.fill();
+    if (blink < 0.4) {
+      ctx.beginPath();
+      ctx.arc(ex + 4.5, ey - 5, 4.6, 0, TAU);
+      ctx.fillStyle = '#fffdf2'; ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ex - 4, ey + 7, 2.2, 0, TAU);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fill();
+    }
+  });
+  // 前额卷毛
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(headX + (i - 1) * 30, headY - 50 + (i === 1 ? -13 : 0), 25 - Math.abs(i - 1) * 4, 0, TAU);
+    ctx.fillStyle = wool; ctx.fill();
+  }
+  // 腮红
+  [-1, 1].forEach((s) => {
+    ctx.beginPath();
+    ctx.ellipse(headX + s * 47, headY + 20, 15, 9, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(226,150,150,0.20)'; ctx.fill();
+  });
+  ctx.restore();
+
+  // 配饰
+  drawPortraitAcc(ctx, o.acc, headX, headY, wool);
+
+  ctx.restore();
+}
+
+function drawPortraitAcc(ctx, acc, hx, hy, wool) {
+  if (!acc || acc === 'none') return;
+  const top = hy - 58;
+  const headAcc = acc !== 'scarf' && acc !== 'bell';
+  if (headAcc) {
+    ctx.save();
+    ctx.translate(hx, hy - 6);
+    ctx.scale(0.78, 0.78);
+    ctx.translate(-hx, -(hy - 6));
+  }
+  if (acc === 'straw') {
+    ctx.save();
+    ctx.translate(hx, top - 6);
+    ctx.rotate(-0.06);
+    ctx.beginPath(); ctx.ellipse(0, 14, 126, 26, 0, 0, TAU);
+    ctx.fillStyle = '#d9b979'; ctx.fill();
+    ctx.strokeStyle = 'rgba(150,118,70,0.5)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); roundRect(ctx, -52, -34, 104, 52, 22);
+    ctx.fillStyle = '#e2c489'; ctx.fill();
+    ctx.beginPath(); roundRect(ctx, -54, 6, 108, 16, 6);
+    ctx.fillStyle = '#b4705e'; ctx.fill();
+    ctx.restore();
+  } else if (acc === 'knit') {
+    ctx.save();
+    ctx.translate(hx, top - 18);
+    ctx.beginPath();
+    ctx.arc(0, 8, 92, Math.PI, 0);
+    ctx.fillStyle = '#cf8f7a'; ctx.fill();
+    ctx.beginPath(); roundRect(ctx, -98, 4, 196, 26, 12);
+    ctx.fillStyle = '#be7f6c'; ctx.fill();
+    // 毛线纹
+    ctx.strokeStyle = 'rgba(255,235,220,0.35)'; ctx.lineWidth = 2;
+    for (let i = -3; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 24, -30 + Math.abs(i) * 6);
+      ctx.lineTo(i * 24 + 6, 8);
+      ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(0, -46, 20, 0, TAU);
+    ctx.fillStyle = '#f2e2ce'; ctx.fill();
+    ctx.restore();
+  } else if (acc === 'flower') {
+    ctx.save();
+    ctx.translate(hx, top + 2);
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI * 0.9 + (i / 6) * Math.PI * 0.8;
+      const x = Math.cos(a) * 86, y = Math.sin(a) * 32 + 6;
+      const col = ['#f7e4ea', '#f3d98f', '#ffffff', '#e9c0d0'][i % 4];
+      for (let k = 0; k < 5; k++) {
+        const ka = (k / 5) * TAU;
+        ctx.beginPath();
+        ctx.ellipse(x + Math.cos(ka) * 9, y + Math.sin(ka) * 9, 6, 4.5, ka, 0, TAU);
+        ctx.fillStyle = col; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU);
+      ctx.fillStyle = '#e0b25c'; ctx.fill();
+    }
+    ctx.restore();
+  } else if (acc === 'party') {
+    ctx.save();
+    ctx.translate(hx, top - 10);
+    ctx.rotate(0.12);
+    ctx.beginPath();
+    ctx.moveTo(0, -86);
+    ctx.lineTo(48, 22);
+    ctx.lineTo(-48, 22);
+    ctx.closePath();
+    ctx.fillStyle = '#8ea9c8'; ctx.fill();
+    ctx.strokeStyle = 'rgba(70,92,120,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -90, 15, 0, TAU);
+    ctx.fillStyle = '#f0c14f'; ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(-22 + i * 20, -10 + i * 12, 5, 0, TAU);
+      ctx.fillStyle = i % 2 ? '#f2e3c6' : '#e9a9a2'; ctx.fill();
+    }
+    ctx.restore();
+  } else if (acc === 'beret') {
+    ctx.save();
+    ctx.translate(hx, top - 14);
+    ctx.rotate(-0.16);
+    ctx.beginPath(); ctx.ellipse(0, 0, 104, 40, 0.06, 0, TAU);
+    ctx.fillStyle = '#7d6a8c'; ctx.fill();
+    ctx.beginPath(); roundRect(ctx, -74, 22, 148, 14, 7);
+    ctx.fillStyle = '#6b5a7a'; ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -34, 8, 0, TAU);
+    ctx.fillStyle = '#6b5a7a'; ctx.fill();
+    ctx.restore();
+  } else if (acc === 'scarf') {
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(320, 330, 118, 34, 0, 0, TAU);
+    ctx.fillStyle = '#d08a7c'; ctx.fill();
+    ctx.beginPath();
+    roundRect(ctx, 372, 336, 46, 92, 12);
+    ctx.fillStyle = '#c47d72'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,240,230,0.4)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.moveTo(378, 352 + i * 18); ctx.lineTo(412, 352 + i * 18); ctx.stroke();
+    }
+    ctx.restore();
+  } else if (acc === 'bell') {
+    ctx.save();
+    ctx.strokeStyle = '#9d6b52'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(320, 316, 96, 26, 0, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(320, 358, 20, 0, TAU);
+    ctx.fillStyle = '#e0b354'; ctx.fill();
+    ctx.beginPath(); ctx.arc(320, 352, 18, Math.PI, 0);
+    ctx.fillStyle = '#f0cd7e'; ctx.fill();
+    ctx.beginPath(); ctx.arc(320, 366, 5, 0, TAU);
+    ctx.fillStyle = '#9a7a2e'; ctx.fill();
+    ctx.restore();
+  }
+  if (headAcc) ctx.restore();
+}
+
+/* =========================================================
+   18 · 角色卡
+   ========================================================= */
+const cardState = { sheep: null, open: false, flip: false };
+function openCard(s) {
+  cardState.sheep = s;
+  cardState.open = true;
+  cardState.flip = false;
+  $('flipper').classList.remove('flipped');
+  $('cName').textContent = s.name;
+  $('cNo').textContent = s.id;
+  $('cPers').textContent = s.pers;
+  $('cDate').textContent = String(s.date).replace(/-/g, '.') + ' 初见';
+  $('cTag').textContent = (PERS[s.pers] || PERS['慢悠悠']).tag;
+  $('cName2').textContent = s.name;
+  $('cNo2').textContent = s.id;
+  $('bPers').textContent = s.pers + ' · ' + (PERS[s.pers] ? PERS[s.pers].tag : '');
+  $('bNo').textContent = s.id + ' · 第 ' + s.no + ' 位成员';
+  $('bLike').textContent = s.likes;
+  $('bPlace').textContent = s.place;
+  $('bDate').textContent = fmtDate(s.date);
+  $('bStory').textContent = s.story;
+
+  const wrap = $('cardWrap');
+  wrap.classList.add('show');
+  $('menu').style.display = 'none';
+  // 从羊身边飞出的感觉
+  const p = new THREE.Vector3(0, 1.1, 0);
+  s.root.localToWorld(p); p.project(camera);
+  const sx = (p.x * 0.5 + 0.5) * window.innerWidth - window.innerWidth / 2;
+  const sy = (-p.y * 0.5 + 0.5) * window.innerHeight - window.innerHeight / 2;
+  const stage = $('cardStage');
+  stage.style.setProperty('--fx', clamp(sx * 0.5, -200, 200) + 'px');
+  stage.style.setProperty('--fy', clamp(sy * 0.5, -160, 220) + 'px');
+  stage.classList.remove('launch');
+  void stage.offsetWidth;
+  stage.classList.add('launch');
+  playSound('pop');
+  drawPortraitNow();
+}
+function closeCard() {
+  cardState.open = false;
+  cardState.sheep = null;
+  $('cardWrap').classList.remove('show');
+}
+function drawPortraitNow() {
+  if (!cardState.sheep) return;
+  const c = $('portrait');
+  const ctx = c.getContext('2d');
+  const blinkPhase = (performance.now() / 1000) % 5.2;
+  const blink = blinkPhase > 4.9 ? Math.sin((blinkPhase - 4.9) / 0.3 * Math.PI) : 0;
+  drawPortrait(ctx, { woolHex: cardState.sheep.woolHex, acc: cardState.sheep.acc, t: performance.now() / 1000, blink: Math.max(0, blink) });
+}
+
+$('flipper').addEventListener('click', (e) => {
+  if (e.target.closest('.heartBtn') || e.target.closest('.btn')) return;
+  cardState.flip = !cardState.flip;
+  $('flipper').classList.toggle('flipped', cardState.flip);
+});
+$('cardWrap').addEventListener('click', (e) => {
+  if (e.target === $('cardWrap')) { closeCard(); deselect(); }
+});
+$('btnFold').addEventListener('click', () => { cardState.flip = false; $('flipper').classList.remove('flipped'); });
+$('btnHeart').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const s = cardState.sheep;
+  if (!s) return;
+  const btn = $('btnHeart');
+  btn.classList.remove('beat'); void btn.offsetWidth; btn.classList.add('beat');
+  s.headNow.x = -0.4;
+  s.headNow.y = 0;
+  s.earFlick = 1;
+  s.state = 'idle'; s.stateT = 0; s.stateDur = 2.4; s.freeMode = false;
+  FX.hearts(s.root.position.x, s.root.position.y + 0.9, s.root.position.z, 6);
+  playSound('bleat');
+});
+$('btnWear2').addEventListener('click', () => {
+  if (cardState.sheep) { openWardrobe(cardState.sheep); }
+});
+
+/* 导出 PNG */
+const EXPORT_W = 1080, EXPORT_H = 1480;
+$('btnExport').addEventListener('click', () => {
+  const s = cardState.sheep;
+  if (!s) return;
+  exportCard(s);
+});
+function wrapText(ctx, text, x, y, maxW, lh) {
+  let line = '', words = '';
+  const chars = text.split('');
+  for (let i = 0; i < chars.length; i++) {
+    const test = line + chars[i];
+    if (ctx.measureText(test).width > maxW && line) {
+      ctx.fillText(line, x, y);
+      line = chars[i];
+      y += lh;
+    } else line = test;
+  }
+  if (line) ctx.fillText(line, x, y);
+  return y;
+}
+function exportCard(s) {
+  const W = EXPORT_W, H = EXPORT_H;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  // 纸面
+  ctx.fillStyle = '#f8efdb';
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 26; i++) {
+    const x = Math.random() * W, y = Math.random() * H, r = 40 + Math.random() * 260;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(240,226,198,0.28)');
+    g.addColorStop(1, 'rgba(248,239,219,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // 手绘边框
+  const m = 46;
+  ctx.strokeStyle = '#8fa96b';
+  ctx.lineWidth = 9;
+  ctx.save();
+  roundRect(ctx, m, m, W - m * 2, H - m * 2, 34);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(84,68,52,0.42)';
+  ctx.lineWidth = 3.5;
+  roundRect(ctx, m + 16, m + 16, W - (m + 16) * 2, H - (m + 16) * 2, 24);
+  ctx.setLineDash([18, 9, 6, 9]);
+  ctx.stroke();
+  ctx.restore();
+
+  // 顶部
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#5fb9aa';
+  ctx.font = '600 62px "Kaiti SC","STKaiti",KaiTi,serif';
+  ctx.fillText('绵 绵 牧 场', W / 2, 152);
+  ctx.fillStyle = 'rgba(90,74,58,0.55)';
+  ctx.font = '20px "Songti SC",Georgia,serif';
+  ctx.fillText('HAND-DRAWN SHEEP PASTURE · SHEEP PROFILE', W / 2, 190);
+
+  // 肖像
+  const pv = document.createElement('canvas');
+  pv.width = pv.height = 640;
+  drawPortrait(pv.getContext('2d'), { woolHex: s.woolHex, acc: s.acc, t: 0.4, blink: 0 });
+  const px = (W - 660) / 2, py = 236;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(W / 2, py + 330, 330, 0, TAU);
+  ctx.closePath();
+  ctx.clip();
+  ctx.drawImage(pv, px, py, 660, 660);
+  ctx.restore();
+  // 圆形外框
+  ctx.beginPath();
+  ctx.arc(W / 2, py + 330, 330, 0, TAU);
+  ctx.strokeStyle = 'rgba(125,155,86,0.55)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // 名字
+  ctx.fillStyle = '#3f6141';
+  ctx.font = '600 84px "Kaiti SC","STKaiti",KaiTi,serif';
+  ctx.fillText(s.name, W / 2, 1002);
+  ctx.fillStyle = 'rgba(90,74,58,0.7)';
+  ctx.font = '30px "Songti SC",Georgia,serif';
+  ctx.fillText(s.id + '  ·  ' + s.pers, W / 2, 1052);
+
+  // 分隔线
+  ctx.strokeStyle = 'rgba(125,155,86,0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(240, 1084); ctx.lineTo(400, 1084);
+  ctx.moveTo(680, 1084); ctx.lineTo(840, 1084);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(125,155,86,0.7)';
+  ctx.font = '26px serif';
+  ctx.fillText('✿', W / 2, 1094);
+
+  // 信息
+  ctx.textAlign = 'left';
+  const rows = [
+    ['喜好', s.likes],
+    ['出没', s.place],
+    ['初见', fmtDate(s.date)],
+  ];
+  let ry = 1146;
+  rows.forEach(([k, v]) => {
+    ctx.fillStyle = '#6f8b52';
+    ctx.font = '26px "Songti SC",Georgia,serif';
+    ctx.fillText(k, 120, ry);
+    ctx.fillStyle = '#4a3a2c';
+    ctx.font = '30px "Songti SC",Georgia,serif';
+    ctx.fillText(v, 210, ry);
+    ry += 50;
+  });
+  // 小故事
+  ctx.fillStyle = '#6f8b52';
+  ctx.font = '26px "Songti SC",Georgia,serif';
+  ctx.fillText('小故事', 120, ry + 16);
+  ctx.fillStyle = 'rgba(74,58,44,0.9)';
+  ctx.font = '29px "Kaiti SC","STKaiti",KaiTi,serif';
+  wrapText(ctx, s.story, 210, ry + 16, 720, 46);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(90,74,58,0.5)';
+  ctx.font = '22px "Songti SC",Georgia,serif';
+  ctx.fillText('mian mian pasture · ' + fmtDate(todayISO()), W / 2, H - 76);
+
+  const url = c.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '绵绵牧场-' + s.name + '-' + s.id + '.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast('卡片已导出 1080 × 1480 PNG');
+}
+
+/* =========================================================
+   19 · 衣橱
+   ========================================================= */
+const wState = { sheep: null, snapshot: null };
+function openWardrobe(s) {
+  wState.sheep = s;
+  wState.snapshot = JSON.parse(JSON.stringify({ name: s.name, wool: s.wool, acc: s.acc, pers: s.pers, story: s.story, woolHex: s.woolHex }));
+  $('wName').value = s.name;
+  $('wStory').value = s.story;
+  $('storyCount').textContent = s.story.length + ' / 80';
+  $('persNote').textContent = (PERS[s.pers] || PERS['慢悠悠']).tag;
+  $('wardrobe').classList.add('show');
+  $('menu').style.display = 'none';
+  buildSwatches();
+  buildAccGrid();
+  syncWardrobeButtons();
+  drawPv();
+  closeCard();
+}
+function buildSwatches() {
+  const box = $('swatches');
+  box.innerHTML = '';
+  WOOL.forEach((w) => {
+    const el = document.createElement('div');
+    el.className = 'sw' + (wState.sheep.wool === w.key ? ' on' : '');
+    el.style.background = w.css;
+    el.title = w.name;
+    el.dataset.wool = w.key;
+    el.addEventListener('click', () => {
+      applyLive({ wool: w.key, woolHex: w.hex });
+      buildSwatches();
+    });
+    box.appendChild(el);
+  });
+}
+function buildAccGrid() {
+  const box = $('accGrid');
+  box.innerHTML = '';
+  ACCS.forEach((a) => {
+    const el = document.createElement('div');
+    el.className = 'acc' + (wState.sheep.acc === a.key ? ' on' : '');
+    el.innerHTML = '<span class="ic">' + a.icon + '</span><span>' + a.name + '</span>';
+    el.addEventListener('click', () => {
+      applyLive({ acc: a.key });
+      buildAccGrid();
+    });
+    box.appendChild(el);
+  });
+}
+function syncWardrobeButtons() {
+  document.querySelectorAll('#persRow .btn').forEach((b) => {
+    b.classList.toggle('on', b.dataset.pers === wState.sheep.pers);
+  });
+}
+function applyLive(patch) {
+  const s = wState.sheep;
+  if (!s) return;
+  Object.assign(s, patch);
+  if (patch.pers) {
+    $('persNote').textContent = (PERS[s.pers] || PERS['慢悠悠']).tag;
+    syncWardrobeButtons();
+  }
+  applyOutfit(s);
+  if (patch.name) { $('menuName').textContent = s.name; }
+  drawPv();
+  updateStat();
+  scheduleSave();
+}
+function drawPv() {
+  if (!wState.sheep) return;
+  const pv = $('pvCanvas');
+  const ctx = pv.getContext('2d');
+  const k = pv.width / 640;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  const blinkPhase = (performance.now() / 1000) % 4.8;
+  const blink = blinkPhase > 4.5 ? Math.sin((blinkPhase - 4.5) / 0.3 * Math.PI) : 0;
+  drawPortrait(ctx, { woolHex: wState.sheep.woolHex, acc: wState.sheep.acc, t: performance.now() / 1000, blink: Math.max(0, blink) });
+}
+$('wName').addEventListener('input', (e) => {
+  let v = e.target.value.trim();
+  if (!v) return;
+  applyLive({ name: v.slice(0, 8) });
+});
+$('wStory').addEventListener('input', (e) => {
+  const v = e.target.value.slice(0, 80);
+  e.target.value = v;
+  $('storyCount').textContent = v.length + ' / 80';
+  applyLive({ story: v });
+});
+document.querySelectorAll('#persRow .btn').forEach((b) => {
+  b.addEventListener('click', () => {
+    applyLive({ pers: b.dataset.pers, story: pick(STORIES[b.dataset.pers]), likes: pick(LIKES[b.dataset.pers]).concat('、').concat(pick(LIKES[b.dataset.pers])), place: pick(PLACES[b.dataset.pers]) });
+    $('wStory').value = wState.sheep.story;
+    $('storyCount').textContent = wState.sheep.story.length + ' / 80';
+  });
+});
+$('btnRandomName').addEventListener('click', () => {
+  const used = new Set(sheepList.map((s) => s.name));
+  let n = pick(NAMES);
+  for (let i = 0; i < 40 && used.has(n); i++) n = pick(NAMES);
+  $('wName').value = n;
+  applyLive({ name: n });
+});
+$('btnRandomIntro').addEventListener('click', () => {
+  const s = wState.sheep;
+  const story = pick(STORIES[s.pers]);
+  $('wStory').value = story;
+  $('storyCount').textContent = story.length + ' / 80';
+  applyLive({ story: story });
+});
+$('btnWSave').addEventListener('click', () => {
+  saveAll();
+  toast('换好啦，' + wState.sheep.name + ' 很满意');
+  playSound('bleat');
+  $('wardrobe').classList.remove('show');
+  const s = wState.sheep;
+  wState.sheep = null;
+  if (cardState.open) openCard(s);
+});
+$('btnWCancel').addEventListener('click', closeWardrobeCancel);
+$('btnWClose').addEventListener('click', closeWardrobeCancel);
+function closeWardrobeCancel() {
+  const s = wState.sheep;
+  if (s && wState.snapshot) {
+    Object.assign(s, wState.snapshot);
+    if (wState.snapshot.woolHex) s.woolHex = wState.snapshot.woolHex;
+    applyOutfit(s);
+  }
+  wState.sheep = null;
+  $('wardrobe').classList.remove('show');
+  saveAll();
+}
+
+/* =========================================================
+   20 · 存档
+   ========================================================= */
+const SAVE_KEY = 'mianmian.pasture.v1';
+let saveTimer = 0;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveAll, 800);
+}
+function saveAll() {
+  try {
+    const data = {
+      v: 1,
+      time: state.timeOfDay,
+      sound: soundOn,
+      sheep: sheepList.map((s) => ({
+        no: s.no, name: s.name, wool: s.wool, acc: s.acc, pers: s.pers,
+        story: s.story, likes: s.likes, place: s.place, date: s.date,
+        x: +s.root.position.x.toFixed(3), z: +s.root.position.z.toFixed(3),
+        angle: +s.root.rotation.y.toFixed(3), variant: s.variant,
+      })),
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch (e) { /* 忽略 */ }
+}
+function loadAll() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.sheep)) return false;
+    d.sheep.forEach((sd) => {
+      const s = createSheep({
+        no: sd.no, name: sd.name, wool: sd.wool, acc: sd.acc, pers: sd.pers,
+        story: sd.story, likes: sd.likes, place: sd.place, date: sd.date,
+        x: sd.x, z: sd.z, angle: sd.angle, variant: sd.variant,
+      });
+      s.root.position.set(sd.x, terrainH(sd.x, sd.z), sd.z);
+    });
+    sheepSerial = sheepList.reduce((m, s) => Math.max(m, s.no), 0);
+    if (d.time) setTimeOfDay(d.time);
+    if (typeof d.sound === 'boolean') { soundOn = d.sound; $('btnSound').textContent = soundOn ? '🔊' : '🔇'; }
+    return true;
+  } catch (e) { return false; }
+}
+
+/* =========================================================
+   21 · 初始羊群 / 重新领养
+   ========================================================= */
+const STARTERS = [
+  { name: '棉花', wool: 'cream', acc: 'straw', pers: '慢悠悠', x: 1.2, z: 4.6 },
+  { name: '云朵', wool: 'cream', acc: 'none', pers: '好奇心', x: 3.9, z: 7.2 },
+  { name: '麦芽', wool: 'beige', acc: 'knit', pers: '小活泼', x: 8.3, z: 2.6 },
+  { name: '慢慢', wool: 'cream', acc: 'none', pers: '慢悠悠', x: -1.6, z: 8.6 },
+  { name: '小满', wool: 'cream', acc: 'flower', pers: '好奇心', x: 2.6, z: 10.8 },
+  { name: '灰豆', wool: 'charcoal', acc: 'bell', pers: '慢热派', x: 6.2, z: 9.6 },
+  { name: '团子', wool: 'cream', acc: 'scarf', pers: '慢悠悠', x: -13.6, z: -2.4 },
+  { name: '桃酥', wool: 'pink', acc: 'beret', pers: '小活泼', x: 9.4, z: 6.6 },
+  { name: '阿绵', wool: 'beige', acc: 'party', pers: '慢热派', x: -1.2, z: 0.4 },
+];
+function adoptFlock() {
+  STARTERS.forEach((st, i) => {
+    let x = st.x, z = st.z;
+    if (!walkable(x, z, 0.8)) {
+      const f = findSafeNear(x, z, null);
+      x = f.x; z = f.z;
+    }
+    createSheep({
+      no: i + 1, name: st.name, wool: st.wool, acc: st.acc, pers: st.pers,
+      x: x, z: z, angle: rand(0, TAU), variant: i % 3,
+      date: todayISO(),
+    });
+  });
+  refreshPickList();
+  updateStat();
+}
+function checkEmpty() {
+  const empty = $('empty');
+  if (sheepList.length === 0) {
+    empty.classList.add('show');
+  } else {
+    empty.classList.remove('show');
+  }
+}
+$('btnReAdopt').addEventListener('click', () => {
+  sheepSerial = 0;
+  adoptFlock();
+  $('empty').classList.remove('show');
+  saveAll();
+  toast('新的九只小羊住进牧场了');
+});
+
+/* =========================================================
+   22 · 菜单 / HUD 动作
+   ========================================================= */
+$('menu').addEventListener('click', (e) => {
+  const btn = e.target.closest('.btn');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const s = state.selected;
+  if (!s) return;
+  if (act === 'idle') {
+    setSheepState(s, 'idle'); s.freeMode = false; toast(s.name + ' 开始发呆');
+  } else if (act === 'graze') {
+    setSheepState(s, 'graze'); s.freeMode = false; toast(s.name + ' 低头吃草');
+  } else if (act === 'walk') {
+    beginWalkMode();
+  } else if (act === 'jump') {
+    beginAimMode();
+  } else if (act === 'card') {
+    openCard(s);
+  } else if (act === 'wear') {
+    openWardrobe(s);
+  } else if (act === 'copy') {
+    beginDrawMode(s);
+  } else if (act === 'delete') {
+    deleteSheep(s);
+  }
+});
+function deleteSheep(s) {
+  const idx = sheepList.indexOf(s);
+  if (idx < 0) return;
+  FX.puff(s.root.position.x, s.root.position.y, s.root.position.z, s.woolHex);
+  playSound('drop');
+  if (state.selected === s) { state.selected = null; menuEl.style.display = 'none'; }
+  if (CAM.follow === s) { CAM.follow = null; }
+  scene.remove(s.root);
+  sheepList.splice(idx, 1);
+  refreshPickList();
+  updateStat();
+  saveAll();
+  checkEmpty();
+  toast(s.name + ' 去了别的牧场');
+}
+
+$('btnCircle').addEventListener('click', () => {
+  if (!sheepList.length) { toast('牧场空了，先领养几只小羊吧'); return; }
+  if (state.mode === 'draw') { state.mode = 'orbit'; setModeTag(''); setHint(''); return; }
+  beginDrawMode(state.selected || sheepList[0]);
+});
+$('btnCloseup').addEventListener('click', () => {
+  let s = state.selected;
+  if (!s) {
+    // 找离镜头最近的羊
+    let best = null, bd = 1e9;
+    sheepList.forEach((sh) => {
+      const d = camera.position.distanceTo(sh.root.position);
+      if (d < bd) { bd = d; best = sh; }
+    });
+    s = best;
+  }
+  if (!s) { toast('牧场还没有小羊'); return; }
+  selectSheep(s);
+  CAM.follow = s;
+  CAM.tdist = 6.4;
+  CAM.tpitch = 0.3;
+  CAM.tyaw = s.root.rotation.y + 0.5;
+  setHint('正在近看 ' + s.name + ' · 拖动可以绕着看');
+});
+$('btnPanorama').addEventListener('click', () => {
+  CAM.follow = null;
+  CAM.tdist = 68;
+  CAM.tpitch = 1.0;
+  CAM.tyaw = 0.06;
+  CAM.ttarget.set(0.4, 0.3, 0);
+  setHint('回到牧场全景');
+});
+$('btnSound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('btnSound').textContent = soundOn ? '🔊' : '🔇';
+  $('btnSound').classList.toggle('on', !soundOn);
+  if (soundOn) playSound('pop');
+  saveAll();
+});
+document.querySelectorAll('#timebar .btn').forEach((b) => {
+  b.addEventListener('click', () => setTimeOfDay(b.dataset.time));
+});
+
+/* =========================================================
+   23 · 主循环
+   ========================================================= */
+const clock = { last: performance.now(), t: 0 };
+function updateWater(time) {
+  const pos = waterMesh.geometry.attributes.position;
+  const arr = pos.array;
+  for (let i = 0; i < arr.length; i += 3) {
+    const z = waterBase[i + 2];
+    const x = waterBase[i];
+    arr[i + 1] = waterBase[i + 1] + Math.sin(z * 1.7 + time * 1.3) * 0.035 + Math.sin(x * 2.2 - time * 0.7) * 0.02;
+  }
+  pos.needsUpdate = true;
+  waterTex.offset.y = -time * 0.05;
+}
+function updateFishes(dt, time) {
+  fishes.forEach((f) => {
+    f.t += dt;
+    if (f.jumping > 0) {
+      f.jumping -= dt;
+      const k = 1 - clamp(f.jumping / f.jumpDur, 0, 1);
+      const z = f.jumpZ;
+      const cx = riverCenterX(z);
+      f.obj.position.set(cx + f.jumpSide * 0.4, waterYAt(z) + Math.sin(k * Math.PI) * 1.1 - 0.18, z);
+      f.obj.rotation.z = Math.sin(k * Math.PI) * (f.jumpSide > 0 ? -1 : 1) * 0.9;
+      if (f.jumping <= 0) {
+        FX.splash(cx + f.jumpSide * 0.4, waterYAt(z) - 0.1, z);
+        playSound('splash');
+      }
+    } else {
+      f.z += f.dir * f.speed * dt;
+      if (f.z > 20) { f.z = 20; f.dir = -1; }
+      if (f.z < -20) { f.z = -20; f.dir = 1; }
+      const cx = riverCenterX(f.z);
+      const lat = Math.sin(f.t * 0.6 + f.speed * 10) * (riverHalfW(f.z) - 0.5);
+      const y = waterYAt(f.z) - 0.06 - f.depth * 0.05 + Math.sin(f.t * 1.4) * 0.02;
+      f.obj.position.set(cx + lat, y, f.z);
+      f.obj.rotation.y = f.dir > 0 ? 0 : Math.PI;
+      f.obj.rotation.z = 0;
+      f.tail.rotation.y = Math.sin(f.t * 8) * 0.5;
+      f.jumpT -= dt;
+      if (f.jumpT <= 0) {
+        f.jumpT = rand(6, 18);
+        f.jumping = f.jumpDur;
+        f.jumpZ = f.z;
+        f.jumpSide = Math.random() > 0.5 ? 1 : -1;
+        FX.splash(cx + lat, waterYAt(f.z), f.z);
+      }
+    }
+  });
+}
+function updateButterflies(dt, time) {
+  butterflies.forEach((b, i) => {
+    const t = time * b.speed + b.phase;
+    const x = b.home.x + Math.sin(t * 0.8) * 2.4 + Math.sin(t * 2.1) * 0.5;
+    const z = b.home.z + Math.cos(t * 0.62) * 2.0 + Math.cos(t * 1.7) * 0.4;
+    const y = terrainH(x, z) + 0.55 + Math.sin(t * 1.7) * 0.22;
+    b.obj.position.set(x, y, z);
+    b.obj.rotation.y = Math.sin(t * 0.9) * 0.7;
+    const flap = Math.sin(time * 13 + i) * 0.9;
+    b.wings[0].pivot.rotation.z = -flap;
+    b.wings[1].pivot.rotation.z = flap;
+  });
+}
+function updateFireflies(dt, time) {
+  const pos = fireflies.points.geometry.attributes.position;
+  fireflies.seeds.forEach((s, i) => {
+    const a = time * 0.25 + s.ph;
+    pos.setXYZ(i,
+      s.x + Math.sin(a * 1.3) * 1.2,
+      s.y + Math.sin(a + s.ph) * 0.5 + 0.2,
+      s.z + Math.cos(a * 0.9) * 1.2);
+  });
+  pos.needsUpdate = true;
+  fireflies.points.visible = todCur.firefly > 0.02;
+}
+function updateStars(time) {
+  stars.visible = todCur.stars > 0.02;
+  stars.children.forEach((st) => {
+    if (st.userData.isMoon) {
+      st.children.forEach((c) => {
+        c.material.opacity = todCur.stars * (c.userData.halo ? c.userData.halo : 0.95);
+      });
+      return;
+    }
+    st.material.opacity = todCur.stars * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2 + st.userData.ph)));
+  });
+}
+let sheepSlotsNeeded = true;
+function updateGrassSheep(dt) {
+  // 选最近的 24 只给草叶着色器
+  const camPos = camera.position;
+  const sorted = sheepList.slice().sort((a, b) => {
+    const da = (a.root.position.x - camPos.x) ** 2 + (a.root.position.z - camPos.z) ** 2;
+    const db = (b.root.position.x - camPos.x) ** 2 + (b.root.position.z - camPos.z) ** 2;
+    return da - db;
+  });
+  for (let i = 0; i < SHEEP_SLOTS; i++) {
+    const u = grassUniforms.uSheep.value[i];
+    const s = sorted[i];
+    if (s) u.set(s.root.position.x, 0, s.root.position.z, s.held ? 1.05 : 0.95);
+    else u.set(9999, 0, 9999, 0);
+  }
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dtRaw = Math.min((now - clock.last) / 1000, 0.06);
+  clock.last = now;
+  clock.t += dtRaw;
+  const dt = state.paused ? 0 : dtRaw;
+  clock.t += dt;
+  const time = clock.t;
+
+  for (let i = 0; i < sheepList.length; i++) {
+    updateSheep(sheepList[i], dt, time);
+  }
+  applyCamera(dtRaw);
+  updateTOD(dtRaw);
+  grassUniforms.uTime.value = time;
+  grassUniforms.uWind.value = lerp(grassUniforms.uWind.value, state.paused ? 0.15 : 1, 0.1);
+  updateGrassSheep(dtRaw);
+  updateWater(time);
+  updateFishes(dt, time);
+  updateButterflies(dt, time);
+  updateFireflies(dt, time);
+  updateStars(time);
+  if (windmillBlades) windmillBlades.rotation.z -= dtRaw * 0.55;
+  FX.update(dtRaw);
+  updateMenuPos();
+  if (state.mode === 'aimJump' && state.aim.point) {
+    aimRing.scale.setScalar(1 + Math.sin(now * 0.006) * 0.05);
+  }
+  // 肖像动画
+  if (cardState.open) drawPortraitNow();
+  if (wState.sheep && $('wardrobe').classList.contains('show')) {
+    if (Math.floor(now / 90) % 2 === 0) drawPv();
+  }
+  renderer.render(scene, camera);
+}
+
+/* =========================================================
+   24 · 启动
+   ========================================================= */
+(function boot() {
+  resizeCamera();
+  applyCamera(0.016);
+  const loaded = loadAll();
+  if (!loaded) {
+    adoptFlock();
+    saveAll();
+  } else if (sheepList.length === 0) {
+    checkEmpty();
+  }
+  setTimeOfDay(loaded ? state.timeOfDay : 'day');
+  $('grain').style.opacity = 0.42;
+  updateStat();
+  refreshPickList();
+  // 视角
+  CAM.yaw = CAM.tyaw = 0.06;
+  CAM.pitch = CAM.tpitch = 0.60;
+  CAM.dist = CAM.tdist = 54;
+  if (location.hash === '#top') { CAM.pitch = CAM.tpitch = 1.16; CAM.dist = CAM.tdist = 62; }
+  if (location.hash === '#near' && sheepList.length) {
+    const s = sheepList[0];
+    CAM.follow = s;
+    CAM.tdist = 6.2; CAM.tpitch = 0.3; CAM.tyaw = s.root.rotation.y + 0.5;
+  }
+  if (location.hash === '#dusk') setTimeOfDay('dusk');
+  if (location.hash === '#night') setTimeOfDay('night');
+  CAM.target.set(0.8, 0.5, 2.0);
+  CAM.ttarget.set(0.8, 0.5, 2.0);
+  renderer.render(scene, camera);
+  setTimeout(() => {
+    $('loader').classList.add('hide');
+    setTimeout(() => { $('loader').style.display = 'none'; }, 800);
+    if (sheepList.length) {
+      setHint('拖空白处旋转视角 · 滚轮缩放 · 点一只小羊试试');
+    }
+  }, 520);
+  requestAnimationFrame(frame);
+
+  setInterval(() => {
+    if (sheepList.length) saveAll();
+  }, 12000);
+  window.addEventListener('visibilitychange', () => { if (document.hidden) saveAll(); });
+  window.addEventListener('beforeunload', saveAll);
+})();
+</script>
+<script src="../assets/js/standalone-nav.js" defer></script>
+</body>
+</html>

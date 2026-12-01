@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060b15">
+<title>WINTEAM 创意域</title>
+<meta name="description" content="WINTEAM 创意域：音乐播放器、四季微缩世界、暮色巡航、绵绵牧场、山道赛车与本地工具箱的静态合集。">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/hub.css">
+<script>window.__WINTEAM_HOST__ = true;</script>
+<style>
+  .no-js-tip{position:fixed;inset:0;z-index:120;display:none;place-items:center;background:#060b15;color:#F2ECDE;
+    font:400 15px/1.8 "Microsoft YaHei",sans-serif;text-align:center;padding:24px}
+  .no-js-tip a{color:#7AFFD6}
+  html.no-js .no-js-tip{display:grid}
+  html.no-js #view,html.no-js #boot{display:none}
+</style>
+</head>
+<body>
+<iframe id="view" title="WINTEAM" allow="autoplay; fullscreen; clipboard-write" referrerpolicy="no-referrer" src="pages/cover.html"></iframe>
+<button id="exitBtn" type="button" data-show="0" data-pos="tr" data-back="portal" aria-label="返回">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+  <span>返回</span>
+</button>
+<div id="boot" aria-hidden="true"><div class="boot-inner"><span class="boot-ring"></span><span id="bootText">正在展开</span></div></div>
+
+<div class="no-js-tip">
+  <div>
+    <p>这个入口需要 JavaScript 才能切换到各个作品。</p>
+    <p>也可以直接打开：<a href="pages/cover.html">封面</a> · <a href="pages/music.html">音乐</a> · <a href="pages/games.html">游戏</a> · <a href="sector07/index.html">Sector 07</a></p>
+  </div>
+</div>
+<script>document.documentElement.className = 'js';</script>
+<script src="assets/js/hub.js" defer></script>
+</body>
+</html>

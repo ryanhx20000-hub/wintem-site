@@ -1,0 +1,71 @@
+html,body{margin:0;height:100%;overflow:hidden;background:#060b15;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;border:0;background:#060b15;display:block}
+#exitBtn{
+  position:fixed;z-index:95;display:none;align-items:center;gap:7px;
+  height:38px;padding:0 15px 0 12px;border-radius:999px;cursor:pointer;
+  font:600 12.5px/1 'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:.08em;
+  color:#F4FBF7;background:linear-gradient(135deg,rgb(58 214 167 / .2),rgb(168 121 255 / .2));
+  border:1px solid rgb(122 255 214 / .34);
+  -webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .12),0 14px 34px -22px rgb(0 0 0 / .8);
+  transition:transform .18s ease,background .18s ease,border-color .18s ease;
+  -webkit-user-select:none;user-select:none;
+}
+#exitBtn svg{width:14px;height:14px;flex:none}
+#exitBtn:hover{transform:translateY(-1px);border-color:rgb(122 255 214 / .6)}
+#exitBtn:active{transform:scale(.96)}
+#exitBtn[data-show="1"]{display:inline-flex}
+#exitBtn[data-pos="lm"]{left:calc(14px + env(safe-area-inset-left));top:96px;
+  background:linear-gradient(135deg,rgb(16 13 26 / .86),rgb(14 12 20 / .6));border-color:rgb(190 160 255 / .5);color:#EDE7FF}
+#exitBtn[data-pos="tl"]{top:calc(14px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));
+  background:linear-gradient(135deg,rgb(16 13 26 / .86),rgb(14 12 20 / .6));border-color:rgb(190 160 255 / .5);color:#EDE7FF}
+#exitBtn[data-pos="tr"]{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));
+  background:linear-gradient(135deg,rgb(24 17 10 / .88),rgb(24 18 12 / .62));border-color:rgb(242 169 59 / .55);color:#FFE8BF;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .1),0 14px 34px -20px rgb(0 0 0 / .9)}
+#exitBtn[data-pos="bl"]{left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(135deg,rgb(16 13 26 / .86),rgb(14 12 20 / .6));border-color:rgb(190 160 255 / .5);color:#EDE7FF}
+#exitBtn[data-pos="br"]{right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(135deg,rgb(8 18 16 / .86),rgb(8 16 14 / .6));border-color:rgb(122 255 214 / .45);color:#DCFFF4}
+/* 手机上歌曲页只留一个圆形返回箭头，避免压住标题/英文小标 */
+@media (max-width:640px){
+  #exitBtn[data-pos="tr"]{width:44px;height:44px;padding:0;border-radius:50%;justify-content:center;gap:0;
+    top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right))}
+  #exitBtn[data-pos="tr"] span{display:none}
+  #exitBtn[data-pos="tr"] svg{width:18px;height:18px}
+  #exitBtn[data-pos="tl"]{width:44px;height:44px;padding:0;border-radius:50%;justify-content:center;gap:0;
+    top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left))}
+  #exitBtn[data-pos="tl"] span{display:none}
+  #exitBtn[data-pos="tl"] svg{width:18px;height:18px}
+  #exitBtn[data-pos="lm"]{width:44px;height:44px;padding:0;border-radius:50%;justify-content:center;gap:0;
+    left:calc(10px + env(safe-area-inset-left));top:92px}
+  #exitBtn[data-pos="lm"] span{display:none}
+  #exitBtn[data-pos="lm"] svg{width:18px;height:18px}
+}
+
+#boot{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none;
+  background:radial-gradient(60% 50% at 50% 42%,#121a28,#060b15 72%);
+  opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s ease}
+#boot[data-on="1"]{opacity:1;visibility:visible;animation:bootOut .3s ease .55s forwards}
+@keyframes bootOut{to{opacity:0;visibility:hidden}}
+.boot-inner{display:flex;flex-direction:column;align-items:center;gap:18px}
+.boot-ring{width:28px;height:28px;border-radius:50%;border:2px solid rgb(242 236 222 / .14);border-top-color:#F2A93B;animation:bootSpin 1s linear infinite}
+#bootText{font:400 12px/1 'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:.26em;color:rgb(242 236 222 / .66)}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+@media (max-width:560px){
+  #exitBtn{height:42px;font-size:12px;padding:0 14px 0 11px}
+  #exitBtn[data-pos="tr"]{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+  #exitBtn[data-pos="tl"]{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left))}
+  #exitBtn[data-pos="lm"]{left:calc(12px + env(safe-area-inset-left));top:88px}
+  #exitBtn[data-pos="bl"]{left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom))}
+}
+/* 手机：歌曲/游戏/工具箱的返回键都收成小圆钮，避开各自底部控件 */
+@media (max-width:640px){
+  #exitBtn[data-pos="bl"]{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(104px + env(safe-area-inset-bottom));
+    width:44px;height:44px;padding:0;border-radius:50%;justify-content:center;gap:0}
+  #exitBtn[data-pos="bl"] span{display:none}
+  #exitBtn[data-pos="bl"] svg{width:18px;height:18px}
+  #exitBtn[data-pos="br"]{right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));
+    width:44px;height:44px;padding:0;border-radius:50%;justify-content:center;gap:0}
+  #exitBtn[data-pos="br"] span{display:none}
+  #exitBtn[data-pos="br"] svg{width:18px;height:18px}
+}

@@ -215,18 +215,17 @@ toolbox → pages/toolbox-pro/index.html
 
 ## 9. 部署
 
+线上地址：**<https://ryanhx20000-hub.github.io/wintem-site/>**
+
+仓库地址：**<https://github.com/ryanhx20000-hub/wintem-site>**
+
 - GitHub Pages：见 [`docs/DEPLOY-GitHub-Pages.md`](docs/DEPLOY-GitHub-Pages.md)
 - Qoder Sites：见 [`docs/DEPLOY-Qoder-Sites.md`](docs/DEPLOY-Qoder-Sites.md)
-
-部署完成后，入口地址形如：
-
-```text
-https://<你的用户名>.github.io/<仓库名>/
-```
 
 单页可以直接分享：
 
 ```text
-https://<你的用户名>.github.io/<仓库名>/pages/music.html
-https://<你的用户名>.github.io/<仓库名>/sector07/index.html
+https://ryanhx20000-hub.github.io/wintem-site/pages/music.html
+https://ryanhx20000-hub.github.io/wintem-site/pages/games.html
+https://ryanhx20000-hub.github.io/wintem-site/sector07/index.html
 ```

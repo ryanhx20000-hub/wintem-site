@@ -79,8 +79,8 @@
    ```
 6. 点 **Visit site**。
 
-> 如果用户名是 `ryanhx20000`，地址就是：
-> `https://ryanhx20000.github.io/wintem-site/`
+> 当前这个仓库的用户名是 `ryanhx20000-hub`，所以实际地址是：
+> `https://ryanhx20000-hub.github.io/wintem-site/`
 
 ---
 

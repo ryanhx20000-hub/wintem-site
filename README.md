@@ -215,9 +215,13 @@ toolbox → pages/toolbox-pro/index.html
 
 ## 9. 部署
 
+短链接（直接进作品领域页）：**<https://ryanhx20000-hub.github.io/>**
+
 线上地址：**<https://ryanhx20000-hub.github.io/wintem-site/>**
 
 仓库地址：**<https://github.com/ryanhx20000-hub/wintem-site>**
+
+短链接由独立仓库 `ryanhx20000-hub.github.io` 提供，只做一件事：打开后自动跳到 `wintem-site/?p=portal`。以后更新作品只需要改 `wintem-site`，短链接不用动。
 
 - GitHub Pages：见 [`docs/DEPLOY-GitHub-Pages.md`](docs/DEPLOY-GitHub-Pages.md)
 - Qoder Sites：见 [`docs/DEPLOY-Qoder-Sites.md`](docs/DEPLOY-Qoder-Sites.md)
